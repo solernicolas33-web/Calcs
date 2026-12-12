@@ -1,0 +1,189 @@
+[
+  {
+    "slug": "interes-compuesto",
+    "engine": "interes-compuesto",
+    "categoria": "Finanzas",
+    "nombre": "Calculadora de Interés Compuesto",
+    "titulo": "Calculadora de Interés Compuesto con Aportes Mensuales | Gráfico y Tabla",
+    "descripcion": "Calcula cuánto crecerá tu dinero con interés compuesto y aportes mensuales. Gráfico dinámico y tabla año por año. Gratis, rápida y sin registro.",
+    "resumen": "Proyecta el crecimiento de tu capital con capitalización mensual y aportes periódicos.",
+    "inputs": [
+      { "id": "capital", "label": "Capital inicial", "min": 0, "max": 1000000, "step": 500, "default": 10000, "fmt": "money" },
+      { "id": "aporte", "label": "Aporte mensual", "min": 0, "max": 20000, "step": 50, "default": 500, "fmt": "money" },
+      { "id": "tasa", "label": "Tasa de interés anual (TNA)", "min": 0, "max": 60, "step": 0.1, "default": 8, "fmt": "pct" },
+      { "id": "anios", "label": "Plazo", "min": 1, "max": 50, "step": 1, "default": 20, "fmt": "int", "suffix": "años" }
+    ],
+    "comoFunciona": [
+      "El interés compuesto es el mecanismo por el cual los intereses que ganas se suman al capital y, a partir de ese momento, también generan intereses. Con el paso del tiempo este efecto de bola de nieve hace que el crecimiento sea exponencial y no lineal.",
+      "Esta calculadora capitaliza el interés todos los meses: divide la tasa anual por 12, aplica ese rendimiento al saldo y luego suma tu aporte mensual (realizado a fin de mes). El resultado se repite durante todos los meses del plazo elegido.",
+      "El gráfico separa lo que aportaste de lo que ganaron los intereses, y la tabla muestra el detalle de cada año para que veas cuándo los intereses empiezan a superar a tus propios aportes."
+    ],
+    "formula": {
+      "texto": "Saldo = C × (1 + i)^n + A × [ ((1 + i)^n − 1) / i ]",
+      "variables": [
+        "C = capital inicial",
+        "A = aporte mensual (a fin de mes)",
+        "i = tasa mensual = TNA / 12",
+        "n = cantidad de meses = años × 12"
+      ]
+    },
+    "ejemplo": [
+      "Si inviertes 10.000 de capital inicial, aportas 500 por mes durante 20 años a una tasa anual del 8 % con capitalización mensual, terminas con 343.778,24.",
+      "De ese total, 130.000 corresponden a lo que pusiste de tu bolsillo (10.000 + 500 × 240) y 213.778,24 son intereses: una rentabilidad total del 164,44 % sobre lo aportado."
+    ],
+    "faq": [
+      { "q": "¿Qué diferencia hay entre interés simple y compuesto?", "a": "En el interés simple los intereses se calculan siempre sobre el capital original. En el compuesto se calculan sobre el capital más los intereses ya acumulados, por eso el crecimiento se acelera con el tiempo." },
+      { "q": "¿Por qué importa tanto empezar a invertir temprano?", "a": "Porque el interés compuesto depende del tiempo: los últimos años de una inversión larga generan mucho más que los primeros. Empezar 5 o 10 años antes puede significar un capital final varias veces mayor con el mismo aporte mensual." },
+      { "q": "¿La calculadora considera impuestos o inflación?", "a": "No. El resultado es nominal y bruto, antes de impuestos, comisiones e inflación. Para estimar el efecto de los precios usa nuestra calculadora de inflación acumulada." }
+    ]
+  },
+  {
+    "slug": "inflacion-acumulada",
+    "engine": "inflacion-acumulada",
+    "categoria": "Finanzas",
+    "nombre": "Calculadora de Inflación Acumulada",
+    "titulo": "Calculadora de Inflación Acumulada y Poder Adquisitivo | Año por Año",
+    "descripcion": "Descubre cuánto poder adquisitivo pierde tu dinero con la inflación y cuánto necesitarás en el futuro para comprar lo mismo. Con gráfico y tabla anual.",
+    "resumen": "Calcula la inflación acumulada y cuánto valdrá tu dinero en el futuro.",
+    "inputs": [
+      { "id": "monto", "label": "Monto actual", "min": 1000, "max": 10000000, "step": 1000, "default": 100000, "fmt": "money" },
+      { "id": "inflacion", "label": "Inflación anual estimada", "min": 0, "max": 300, "step": 0.5, "default": 25, "fmt": "pct" },
+      { "id": "anios", "label": "Plazo", "min": 1, "max": 30, "step": 1, "default": 5, "fmt": "int", "suffix": "años" }
+    ],
+    "comoFunciona": [
+      "La inflación es el aumento sostenido de los precios. Cuando los precios suben, cada unidad de dinero compra menos bienes y servicios: es lo que se llama pérdida de poder adquisitivo.",
+      "Como la inflación de cada año se aplica sobre precios que ya subieron, los porcentajes no se suman: se componen. Por eso una inflación del 25 % anual durante 5 años no equivale a 125 %, sino a un 205 % acumulado.",
+      "La calculadora te muestra tres cosas: la inflación acumulada del período, cuánto valdría hoy tu dinero dentro de ese tiempo (poder adquisitivo) y cuánto dinero necesitarías en el futuro para comprar lo mismo que hoy."
+    ],
+    "formula": {
+      "texto": "Inflación acumulada = (1 + i)^n − 1\nMonto necesario = M × (1 + i)^n\nPoder adquisitivo = M / (1 + i)^n",
+      "variables": [
+        "M = monto actual",
+        "i = inflación anual (en decimal, 25 % = 0,25)",
+        "n = cantidad de años"
+      ]
+    },
+    "ejemplo": [
+      "Con una inflación constante del 25 % anual durante 5 años, la inflación acumulada es de 205,18 %.",
+      "Para comprar lo que hoy cuesta 100.000 necesitarías 305.175,78. Dicho al revés: 100.000 guardados sin rendimiento tendrían un poder adquisitivo de apenas 32.768, una pérdida del 67,23 %."
+    ],
+    "faq": [
+      { "q": "¿Por qué la inflación acumulada no es la suma de las inflaciones anuales?", "a": "Porque cada año la suba de precios se calcula sobre el nivel de precios del año anterior, que ya incluye los aumentos previos. Se multiplican los factores (1 + i) de cada año; no se suman los porcentajes." },
+      { "q": "¿Puedo usar una inflación distinta cada año?", "a": "Esta calculadora asume una tasa anual constante. Si tienes datos de varios años, multiplica los factores (1 + inflación de cada año) y resta 1 para obtener la acumulada exacta." },
+      { "q": "¿Cómo protejo mi dinero de la inflación?", "a": "Invirtiendo en instrumentos cuyo rendimiento supere a la inflación, como bonos ajustables, activos reales o acciones. Puedes comparar alternativas con nuestras calculadoras de interés compuesto, plazo fijo vs. dólar y ROI." }
+    ]
+  },
+  {
+    "slug": "plazo-fijo-vs-dolar",
+    "engine": "plazo-fijo-vs-dolar",
+    "categoria": "Finanzas",
+    "nombre": "Calculadora Plazo Fijo vs Dólar",
+    "titulo": "Plazo Fijo vs Dólar: ¿Qué Conviene? Calculadora con Gráfico",
+    "descripcion": "Compara cuánto ganarías con un plazo fijo en pesos o comprando dólares según la devaluación esperada. Calculadora gratuita con tasa de equilibrio y tabla mensual.",
+    "resumen": "Compara el rendimiento de un plazo fijo en pesos contra comprar dólares.",
+    "inputs": [
+      { "id": "monto", "label": "Monto a invertir (pesos)", "min": 10000, "max": 100000000, "step": 10000, "default": 1000000, "fmt": "money" },
+      { "id": "tna", "label": "TNA del plazo fijo", "min": 0, "max": 200, "step": 0.5, "default": 40, "fmt": "pct" },
+      { "id": "dolar", "label": "Cotización actual del dólar", "min": 1, "max": 5000, "step": 1, "default": 1000, "fmt": "money" },
+      { "id": "devaluacion", "label": "Suba anual esperada del dólar", "min": 0, "max": 300, "step": 0.5, "default": 30, "fmt": "pct" },
+      { "id": "meses", "label": "Plazo", "min": 1, "max": 60, "step": 1, "default": 12, "fmt": "int", "suffix": "meses" }
+    ],
+    "comoFunciona": [
+      "La calculadora compara dos estrategias con el mismo capital en pesos: depositarlo en un plazo fijo, o convertirlo hoy a dólares y venderlos al final del período.",
+      "El plazo fijo se modela reinvirtiendo capital e intereses cada mes a la tasa mensual (TNA / 12). El dólar se modela con una suba anual esperada que se aplica de forma exponencial mes a mes sobre la cotización inicial.",
+      "Además calcula la suba anual de equilibrio: es la tasa efectiva anual (TEA) del plazo fijo. Si crees que el dólar subirá más que ese valor, comprar dólares rinde más; si crees que subirá menos, conviene el plazo fijo."
+    ],
+    "formula": {
+      "texto": "Plazo fijo = M × (1 + TNA/12)^meses\nDólar (en pesos) = (M / D₀) × D₀ × (1 + d)^(meses/12)\nEquilibrio (TEA) = (1 + TNA/12)^12 − 1",
+      "variables": [
+        "M = monto en pesos",
+        "D₀ = cotización actual del dólar",
+        "d = suba anual esperada del dólar (en decimal)",
+        "TNA = tasa nominal anual del plazo fijo (en decimal)"
+      ]
+    },
+    "ejemplo": [
+      "Con 1.000.000 de pesos, un plazo fijo al 40 % de TNA y un dólar a 1.000 que sube 30 % en el año, a 12 meses el plazo fijo llega a 1.482.126,49 y los 1.000 dólares valen 1.300.000.",
+      "El plazo fijo gana por 182.126,49. Para que el dólar lo igualara tendría que subir 48,21 % en el año, la TEA equivalente a esa TNA."
+    ],
+    "faq": [
+      { "q": "¿Esta calculadora predice el valor futuro del dólar?", "a": "No. Nadie puede predecirlo con certeza. La calculadora es un simulador de escenarios: tú ingresas la suba que esperas y ves cuál opción rinde más. Prueba varios valores para ver cuán sensible es el resultado." },
+      { "q": "¿Se incluyen impuestos, brechas o restricciones cambiarias?", "a": "No. El cálculo es bruto y usa una única cotización. Si compras o vendes dólares con distinta cotización (compra/venta, oficial/MEP), carga la cotización efectiva que te corresponda o descuenta la diferencia del resultado." },
+      { "q": "¿Qué es la TEA y por qué importa?", "a": "La tasa efectiva anual es lo que realmente rinde un año de plazo fijo con reinversión mensual. Es más alta que la TNA y es el umbral de suba del dólar que hace indiferente a las dos opciones." }
+    ]
+  },
+  {
+    "slug": "prestamo-sistema-frances",
+    "engine": "prestamo-frances",
+    "categoria": "Préstamos",
+    "nombre": "Calculadora de Préstamo Sistema Francés",
+    "titulo": "Calculadora de Préstamo Sistema Francés | Cuota y Tabla de Amortización",
+    "descripcion": "Calcula la cuota fija de tu préstamo con sistema francés, el total de intereses y la tabla de amortización completa. Gráfico de capital vs interés.",
+    "resumen": "Calcula la cuota fija, los intereses y la tabla de amortización de un préstamo.",
+    "inputs": [
+      { "id": "monto", "label": "Monto del préstamo", "min": 10000, "max": 100000000, "step": 10000, "default": 1000000, "fmt": "money" },
+      { "id": "tna", "label": "TNA", "min": 0, "max": 300, "step": 0.5, "default": 60, "fmt": "pct" },
+      { "id": "cuotas", "label": "Cantidad de cuotas", "min": 1, "max": 360, "step": 1, "default": 24, "fmt": "int", "suffix": "cuotas" }
+    ],
+    "comoFunciona": [
+      "En el sistema francés de amortización pagas la misma cuota todos los meses. Lo que cambia es su composición: al comienzo la mayor parte de la cuota son intereses y, a medida que baja el saldo, crece la porción que amortiza capital.",
+      "Cada mes el interés se calcula sobre el saldo pendiente (saldo × tasa mensual). Lo que sobra de la cuota después de pagar ese interés reduce la deuda. En la última cuota el saldo llega a cero.",
+      "La tabla muestra el desglose cuota por cuota y el gráfico apila capital e interés de cada pago, con el saldo adeudado como línea."
+    ],
+    "formula": {
+      "texto": "Cuota = P × i / (1 − (1 + i)^−n)\nInterés del mes = Saldo × i\nCapital del mes = Cuota − Interés del mes",
+      "variables": [
+        "P = monto del préstamo",
+        "i = tasa mensual = TNA / 12",
+        "n = cantidad de cuotas"
+      ]
+    },
+    "ejemplo": [
+      "Para un préstamo de 1.000.000 al 60 % de TNA (5 % mensual) en 24 cuotas, la cuota mensual es de 72.470,90.",
+      "Pagarías en total 1.739.301,62, es decir 739.301,62 de intereses: un costo financiero del 73,93 % sobre lo que pediste. En la primera cuota, 50.000 son interés y 22.470,90 capital."
+    ],
+    "faq": [
+      { "q": "¿Qué diferencia hay entre el sistema francés y el alemán?", "a": "En el francés la cuota total es constante y el capital amortizado crece con el tiempo. En el alemán el capital amortizado es constante, por lo que la cuota empieza más alta y va bajando." },
+      { "q": "¿La cuota incluye seguros, comisiones o impuestos?", "a": "No. Es la cuota pura de capital e interés. Los seguros, gastos administrativos e IVA sobre intereses que cobre la entidad se suman aparte; consulta el costo financiero total (CFT) en tu contrato." },
+      { "q": "¿Conviene cancelar o adelantar cuotas?", "a": "Como al inicio la cuota es mayormente interés, adelantar capital en los primeros meses reduce más intereses futuros que hacerlo al final. Revisa si tu entidad cobra comisión por cancelación anticipada." }
+    ]
+  },
+  {
+    "slug": "retorno-de-inversion-roi",
+    "engine": "roi",
+    "categoria": "Inversiones",
+    "nombre": "Calculadora de Retorno de Inversión (ROI)",
+    "titulo": "Calculadora de ROI: Retorno de Inversión Total y Anualizado",
+    "descripcion": "Calcula el ROI de tu inversión, la ganancia neta y la rentabilidad anualizada (CAGR). Evalúa si una inversión valió la pena con gráfico y tabla anual.",
+    "resumen": "Mide la rentabilidad total y anualizada de cualquier inversión.",
+    "inputs": [
+      { "id": "inversion", "label": "Inversión inicial", "min": 100, "max": 10000000, "step": 100, "default": 10000, "fmt": "money" },
+      { "id": "final", "label": "Valor final de la inversión", "min": 0, "max": 20000000, "step": 100, "default": 15000, "fmt": "money" },
+      { "id": "ingresos", "label": "Ingresos adicionales recibidos", "min": 0, "max": 5000000, "step": 100, "default": 0, "fmt": "money" },
+      { "id": "anios", "label": "Tiempo de la inversión", "min": 0.5, "max": 30, "step": 0.5, "default": 3, "fmt": "num", "suffix": "años" }
+    ],
+    "comoFunciona": [
+      "El ROI (Return on Investment) mide cuánto ganaste o perdiste en relación con lo que invertiste. Es un porcentaje, por lo que permite comparar inversiones de montos distintos.",
+      "Para obtenerlo se suma el valor final de la inversión y los ingresos adicionales que hayas recibido (dividendos, alquileres, cupones), se resta la inversión inicial y se divide el resultado por la inversión inicial.",
+      "Como el ROI total no considera el tiempo, la calculadora también devuelve el ROI anualizado (CAGR): la tasa anual constante que habría producido el mismo resultado. Es la métrica correcta para comparar inversiones de distinta duración."
+    ],
+    "formula": {
+      "texto": "ROI = (Valor final + Ingresos − Inversión) / Inversión × 100\nROI anualizado = ((Valor final + Ingresos) / Inversión)^(1/años) − 1",
+      "variables": [
+        "Inversión = monto invertido inicialmente",
+        "Valor final = lo que vale o vendiste la inversión",
+        "Ingresos = dividendos, alquileres u otros cobros",
+        "años = duración de la inversión"
+      ]
+    },
+    "ejemplo": [
+      "Inviertes 10.000 y tres años después la inversión vale 15.000, sin ingresos adicionales. La ganancia neta es de 5.000 y el ROI es de 50 %.",
+      "Anualizado, el rendimiento es de 14,47 % por año, porque 1,5 elevado a 1/3 es 1,1447."
+    ],
+    "faq": [
+      { "q": "¿Qué es un buen ROI?", "a": "Depende del riesgo y del plazo. Una referencia útil es compararlo con alternativas de bajo riesgo y con la inflación: si el ROI anualizado no las supera, la inversión no creó valor real." },
+      { "q": "¿Por qué el ROI anualizado es más útil que el ROI total?", "a": "Porque un 50 % en 3 años y un 50 % en 10 años son rendimientos muy distintos. El ROI anualizado normaliza el tiempo y permite comparar inversiones entre sí." },
+      { "q": "¿El ROI puede ser negativo?", "a": "Sí. Si el valor final más los ingresos es menor que lo invertido, el ROI es negativo e indica una pérdida. Si el retorno total es cero, la pérdida es del 100 %." }
+    ]
+  }
+]
