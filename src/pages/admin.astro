@@ -1,0 +1,307 @@
+---
+import Base from '../layouts/Base.astro';
+import { calculadoras } from '../lib/calculadoras.js';
+
+// Protección SOLO de cliente (ofuscación): la contraseña viaja en el bundle. No guardar nada sensible aquí.
+const PASS = import.meta.env.PUBLIC_ADMIN_PASS || 'admin2026';
+const DOMINIO = 'https://calcs-psi.vercel.app';
+
+const pais = (c) => {
+  if (/argentina/i.test(c.categoria) || /argentina/.test(c.slug)) return 'Argentina';
+  if (/mexico/.test(c.slug)) return 'México';
+  if (/espana/.test(c.slug) || /hipoteca/.test(c.slug)) return 'España';
+  return 'Global';
+};
+
+const categorias = [...new Set(calculadoras.map((c) => c.categoria))];
+const porCategoria = categorias.map((nombre) => ({ nombre, total: calculadoras.filter((c) => c.categoria === nombre).length }));
+const paises = ['Argentina', 'México', 'España', 'Global'].map((nombre) => ({ nombre, total: calculadoras.filter((c) => pais(c) === nombre).length }));
+const max = Math.max(...porCategoria.map((c) => c.total));
+const cobertura = porCategoria
+  .map((c) => ({ ...c, faltan: max - c.total, pct: Math.round((c.total / max) * 100) }))
+  .sort((a, b) => a.total - b.total);
+
+// Catálogo de ideas candidatas (se descartan las que ya existen por slug).
+const ideas = [
+  { slug: 'calculadora-iva-argentina-monotributo', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Monotributo Argentina (categorías y cuota)', pais: 'Argentina' },
+  { slug: 'calculadora-vacaciones-argentina', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Vacaciones Pagas Argentina', pais: 'Argentina' },
+  { slug: 'calculadora-indemnizacion-art-245-argentina', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Indemnización por Antigüedad (art. 245 LCT)', pais: 'Argentina' },
+  { slug: 'calculadora-sueldo-neto-argentina', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Sueldo Neto Argentina (aportes y retenciones)', pais: 'Argentina' },
+  { slug: 'calculadora-vacaciones-mexico', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Vacaciones y Prima Vacacional México', pais: 'México' },
+  { slug: 'calculadora-isr-sueldos-mexico', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de ISR sobre Sueldos México', pais: 'México' },
+  { slug: 'calculadora-ptu-mexico', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de PTU (reparto de utilidades) México', pais: 'México' },
+  { slug: 'calculadora-indemnizacion-despido-espana', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Indemnización por Despido España', pais: 'España' },
+  { slug: 'calculadora-paro-prestacion-desempleo-espana', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Prestación por Desempleo (paro) España', pais: 'España' },
+  { slug: 'calculadora-plusvalia-municipal-espana', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Plusvalía Municipal España', pais: 'España' },
+  { slug: 'calculadora-jubilacion-ahorro-retiro', cat: 'Finanzas e Inversiones', nombre: 'Calculadora de Ahorro para la Jubilación', pais: 'Global' },
+  { slug: 'calculadora-tir-van', cat: 'Finanzas e Inversiones', nombre: 'Calculadora de TIR y VAN', pais: 'Global' },
+  { slug: 'calculadora-dca-inversion-periodica', cat: 'Finanzas e Inversiones', nombre: 'Simulador de Inversión Periódica (DCA)', pais: 'Global' },
+  { slug: 'calculadora-cuota-prestamo-sistema-aleman', cat: 'Finanzas e Inversiones', nombre: 'Calculadora de Préstamo Sistema Alemán', pais: 'Global' },
+  { slug: 'calculadora-agua-diaria-hidratacion', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Hidratación Diaria', pais: 'Global' },
+  { slug: 'calculadora-propina-dividir-cuenta', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Propina y División de Cuenta', pais: 'Global' },
+  { slug: 'calculadora-peso-ideal', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Peso Ideal', pais: 'Global' },
+  { slug: 'calculadora-combustible-costo-viaje', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Costo de Combustible por Viaje', pais: 'Global' },
+];
+const existentes = new Set(calculadoras.map((c) => c.slug));
+const faltantes = ideas.filter((i) => !existentes.has(i.slug));
+// Lote sugerido: round-robin empezando por las categorías con menos calculadoras.
+const colas = cobertura.map((c) => faltantes.filter((i) => i.cat === c.nombre));
+const lote = [];
+for (let r = 0; lote.length < 10 && colas.some((q) => q[r]); r++) for (const q of colas) if (q[r] && lote.length < 10) lote.push(q[r]);
+
+const prompt = `Usa el contexto del proyecto y sigue \`.claude/skills/fabricar-calculadoras/SKILL.md\` (motores puros, tests, SEO, rigor legal, modo claro/oscuro) para generar un nuevo lote de ${lote.length} calculadoras.
+
+Estado actual: ${calculadoras.length} calculadoras (${porCategoria.map((c) => `${c.nombre}: ${c.total}`).join('; ')}). No repitas estos slugs:
+${calculadoras.map((c) => c.slug).join(', ')}
+
+Prioriza las categorías con menos cobertura y crea:
+${lote.map((i, n) => `${n + 1}. ${i.nombre} — slug sugerido: ${i.slug} — categoría: ${i.cat} — enfoque: ${i.pais}`).join('\n')}
+
+Verifica parámetros fiscales/laborales en fuentes oficiales e indica los que no pudiste verificar. Al terminar: \`npm test\` al 100 %, \`npm run build\` sin errores, commit y push.`;
+
+const datos = {
+  pass: PASS,
+  porCategoria,
+  paises,
+};
+---
+<Base
+  title="Panel privado | Calculadoras Pro"
+  description="Panel privado de control de la fábrica de calculadoras."
+  noindex
+>
+  <main class="mx-auto max-w-5xl px-4 py-10">
+    <!-- Pantalla de acceso -->
+    <section id="login" class="mx-auto mt-10 max-w-sm rounded-2xl border border-line bg-card p-6">
+      <h1 class="text-xl font-bold">Acceso privado</h1>
+      <p class="mt-1 text-sm text-mute">Ingresa la contraseña para ver el panel.</p>
+      <form id="form-login" class="mt-4 space-y-3">
+        <label class="sr-only" for="pass">Contraseña</label>
+        <input id="pass" type="password" autocomplete="current-password" required
+          class="w-full rounded-xl border border-line bg-card text-ink px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25" />
+        <p id="error" hidden class="text-sm text-red-600 dark:text-red-400">Contraseña incorrecta.</p>
+        <button type="submit" class="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover">Entrar</button>
+      </form>
+    </section>
+
+    <!-- Panel -->
+    <div id="panel" hidden class="space-y-10">
+      <header class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-3xl font-extrabold tracking-tight">Panel de control</h1>
+          <p class="text-sm text-mute">Fábrica de calculadoras · datos leídos de <code>data/calculadoras.json</code> al compilar.</p>
+        </div>
+        <button id="salir" type="button" class="rounded-lg border border-line bg-card px-3 py-1.5 text-sm text-mute transition hover:text-accent">Cerrar sesión</button>
+      </header>
+
+      <!-- Inventario -->
+      <section aria-labelledby="h-inv">
+        <h2 id="h-inv" class="mb-4 text-xl font-bold">Resumen del inventario</h2>
+        <div class="grid gap-4 md:grid-cols-3">
+          <div class="rounded-2xl border border-line bg-card p-5">
+            <p class="text-sm text-mute">Calculadoras activas</p>
+            <p class="mt-1 text-5xl font-extrabold text-accent">{calculadoras.length}</p>
+            <p class="mt-1 text-sm text-mute">{categorias.length} categorías</p>
+          </div>
+          <div class="rounded-2xl border border-line bg-card p-5">
+            <p class="mb-2 text-sm font-medium">Por categoría</p>
+            <div class="relative h-48"><canvas id="ch-cat" role="img" aria-label="Gráfico de dona de calculadoras por categoría"></canvas></div>
+          </div>
+          <div class="rounded-2xl border border-line bg-card p-5">
+            <p class="mb-2 text-sm font-medium">Por país / enfoque</p>
+            <div class="relative h-48"><canvas id="ch-pais" role="img" aria-label="Gráfico de barras de calculadoras por país"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Simulador -->
+      <section aria-labelledby="h-sim">
+        <h2 id="h-sim" class="mb-4 text-xl font-bold">Simulador de tráfico e ingresos</h2>
+        <div class="grid gap-6 rounded-2xl border border-line bg-card p-5 md:grid-cols-2">
+          <div class="space-y-5">
+            <div>
+              <label for="s-vis" class="flex justify-between text-sm font-medium">Visitas diarias orgánicas <output id="o-vis" class="text-accent"></output></label>
+              <input id="s-vis" type="range" min="100" max="50000" step="100" value="2000" class="mt-2 w-full" />
+            </div>
+            <div>
+              <label for="s-rpm" class="flex justify-between text-sm font-medium">RPM AdSense (USD / 1.000 visitas) <output id="o-rpm" class="text-accent"></output></label>
+              <input id="s-rpm" type="range" min="1" max="10" step="0.25" value="3" class="mt-2 w-full" />
+            </div>
+            <div>
+              <label for="s-ctr" class="flex justify-between text-sm font-medium">Clic en afiliados (% de visitas) <output id="o-ctr" class="text-accent"></output></label>
+              <input id="s-ctr" type="range" min="0" max="10" step="0.1" value="1" class="mt-2 w-full" />
+            </div>
+            <div>
+              <label for="s-com" class="flex justify-between text-sm font-medium">Comisión promedio por clic (USD) <output id="o-com" class="text-accent"></output></label>
+              <input id="s-com" type="range" min="0" max="5" step="0.05" value="0.3" class="mt-2 w-full" />
+            </div>
+          </div>
+          <div>
+            <div class="overflow-hidden rounded-xl border border-line">
+              <table class="w-full text-sm">
+                <thead class="bg-soft text-left text-mute"><tr><th class="p-2">Periodo</th><th class="p-2 text-right">AdSense</th><th class="p-2 text-right">Afiliados</th><th class="p-2 text-right">Total</th></tr></thead>
+                <tbody id="sim-body"></tbody>
+              </table>
+            </div>
+            <p class="mt-3 text-xs text-mute">Proyección lineal (mes = 30 días, año = 365). Es una estimación: el tráfico real, el RPM y las conversiones varían.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Cobertura -->
+      <section aria-labelledby="h-cob">
+        <h2 id="h-cob" class="mb-4 text-xl font-bold">Cobertura y próximo lote</h2>
+        <div class="overflow-x-auto rounded-2xl border border-line bg-card">
+          <table class="w-full text-sm">
+            <thead class="bg-soft text-left text-mute"><tr><th class="p-3">Categoría</th><th class="p-3 text-right">Calculadoras</th><th class="p-3">Cobertura vs. la más completa</th><th class="p-3 text-right">Faltan</th></tr></thead>
+            <tbody>
+              {cobertura.map((c) => (
+                <tr class="border-t border-line">
+                  <td class="p-3">{c.nombre}</td>
+                  <td class="p-3 text-right font-semibold">{c.total}</td>
+                  <td class="p-3"><div class="h-2 w-full rounded-full bg-soft"><div class="h-2 rounded-full bg-accent" style={`width:${c.pct}%`}></div></div></td>
+                  <td class="p-3 text-right text-mute">{c.faltan > 0 ? `${c.faltan} para igualar` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="mt-4 rounded-2xl border border-line bg-card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-semibold">Prompt para Claude Code ({lote.length} calculadoras sugeridas)</h3>
+            <button id="copiar" type="button" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-accent-hover">Copiar prompt</button>
+          </div>
+          <pre id="prompt" class="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-soft p-4 text-xs text-ink">{prompt}</pre>
+          <p id="copiado" hidden class="mt-2 text-sm text-gain" role="status">¡Prompt copiado!</p>
+        </div>
+      </section>
+
+      <!-- Accesos -->
+      <section aria-labelledby="h-acc">
+        <h2 id="h-acc" class="mb-4 text-xl font-bold">Accesos rápidos</h2>
+        <div class="flex flex-wrap gap-3">
+          <a class="rounded-xl border border-line bg-card px-4 py-2 text-sm font-medium text-accent hover:border-accent" href={`https://search.google.com/search-console?resource_id=${encodeURIComponent(DOMINIO + '/')}`} target="_blank" rel="noopener noreferrer">Google Search Console ↗</a>
+          <a class="rounded-xl border border-line bg-card px-4 py-2 text-sm font-medium text-accent hover:border-accent" href="https://vercel.com/dashboard" target="_blank" rel="noopener noreferrer">Vercel (Analytics) ↗</a>
+          <a class="rounded-xl border border-line bg-card px-4 py-2 text-sm font-medium text-accent hover:border-accent" href={DOMINIO + '/'} target="_blank" rel="noopener noreferrer">Sitio público ↗</a>
+        </div>
+        <div class="mt-4 overflow-x-auto rounded-2xl border border-line bg-card">
+          <table class="w-full text-sm">
+            <thead class="bg-soft text-left text-mute"><tr><th class="p-3">Calculadora</th><th class="p-3">Slug</th><th class="p-3">Categoría</th></tr></thead>
+            <tbody>
+              {calculadoras.map((c) => (
+                <tr class="border-t border-line">
+                  <td class="p-3"><a class="text-accent hover:underline" href={`/calculadora/${c.slug}/`}>{c.nombre}</a></td>
+                  <td class="p-3 font-mono text-xs text-mute">{c.slug}</td>
+                  <td class="p-3 text-mute">{c.categoria}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script type="application/json" id="datos" set:html={JSON.stringify(datos)}></script>
+</Base>
+
+<script>
+  import { Chart, DoughnutController, BarController, ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend } from 'chart.js';
+  Chart.register(DoughnutController, BarController, ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
+
+  const datos = JSON.parse(document.getElementById('datos')!.textContent!);
+  const $ = (id: string) => document.getElementById(id) as HTMLElement;
+  const login = $('login'), panel = $('panel');
+  const KEY = 'admin-ok';
+
+  // ---- Acceso (sessionStorage) ----
+  let iniciado = false;
+  function mostrar() {
+    login.hidden = true;
+    panel.hidden = false;
+    if (!iniciado) { iniciado = true; iniciar(); }
+  }
+  let ok = false;
+  try { ok = sessionStorage.getItem(KEY) === '1'; } catch {}
+  if (ok) mostrar();
+  $('form-login').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (($('pass') as HTMLInputElement).value === datos.pass) {
+      try { sessionStorage.setItem(KEY, '1'); } catch {}
+      mostrar();
+    } else {
+      $('error').hidden = false;
+    }
+  });
+  $('salir').addEventListener('click', () => {
+    try { sessionStorage.removeItem(KEY); } catch {}
+    location.reload();
+  });
+
+  function iniciar() {
+    // ---- Gráficos (colores desde variables CSS; se redibujan con tema-cambio) ----
+    const charts: Chart[] = [];
+    const css = () => getComputedStyle(document.documentElement);
+    const colores = () => {
+      const v = (n: string) => css().getPropertyValue(n).trim();
+      const oscuro = document.documentElement.classList.contains('dark') ||
+        (!document.documentElement.classList.contains('light') && matchMedia('(prefers-color-scheme: dark)').matches);
+      return {
+        serie: oscuro ? ['#3b82f6', '#fbbf24', '#10b981', '#a78bfa'] : ['#2563eb', '#f59e0b', '#059669', '#7c3aed'],
+        texto: v('--mute'), grilla: v('--line'), card: v('--card'),
+      };
+    };
+    function dibujar() {
+      charts.forEach((c) => c.destroy());
+      charts.length = 0;
+      const C = colores();
+      charts.push(new Chart($('ch-cat') as HTMLCanvasElement, {
+        type: 'doughnut',
+        data: { labels: datos.porCategoria.map((c: any) => c.nombre), datasets: [{ data: datos.porCategoria.map((c: any) => c.total), backgroundColor: C.serie, borderColor: C.card, borderWidth: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: C.texto, boxWidth: 10, font: { size: 10 } } } } },
+      }));
+      charts.push(new Chart($('ch-pais') as HTMLCanvasElement, {
+        type: 'bar',
+        data: { labels: datos.paises.map((p: any) => p.nombre), datasets: [{ data: datos.paises.map((p: any) => p.total), backgroundColor: C.serie, borderRadius: 6 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: C.texto }, grid: { display: false }, border: { color: C.grilla } },
+            y: { beginAtZero: true, ticks: { color: C.texto, precision: 0 }, grid: { color: C.grilla }, border: { color: C.grilla } },
+          },
+        },
+      }));
+    }
+    dibujar();
+    window.addEventListener('tema-cambio', dibujar);
+
+    // ---- Simulador ----
+    const usd = (n: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 100 ? 2 : 0 }).format(n);
+    const n = (id: string) => parseFloat(($(id) as HTMLInputElement).value);
+    function simular() {
+      const vis = n('s-vis'), rpm = n('s-rpm'), ctr = n('s-ctr'), com = n('s-com');
+      $('o-vis').textContent = new Intl.NumberFormat('es-AR').format(vis);
+      $('o-rpm').textContent = usd(rpm);
+      $('o-ctr').textContent = ctr.toFixed(1) + ' %';
+      $('o-com').textContent = usd(com);
+      const ads = (vis / 1000) * rpm;
+      const afi = vis * (ctr / 100) * com;
+      $('sim-body').innerHTML = [['Diario', 1], ['Mensual', 30], ['Anual', 365]].map(([t, d]) =>
+        `<tr class="border-t border-line"><td class="p-2">${t}</td><td class="p-2 text-right">${usd(ads * +d)}</td><td class="p-2 text-right">${usd(afi * +d)}</td><td class="p-2 text-right font-bold text-gain">${usd((ads + afi) * +d)}</td></tr>`).join('');
+    }
+    ['s-vis', 's-rpm', 's-ctr', 's-com'].forEach((id) => $(id).addEventListener('input', simular));
+    simular();
+
+    // ---- Copiar prompt ----
+    $('copiar').addEventListener('click', async () => {
+      const txt = $('prompt').textContent ?? '';
+      try { await navigator.clipboard.writeText(txt); }
+      catch {
+        const r = document.createRange(); r.selectNodeContents($('prompt'));
+        const s = getSelection()!; s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); s.removeAllRanges();
+      }
+      $('copiado').hidden = false;
+      setTimeout(() => ($('copiado').hidden = true), 2000);
+    });
+  }
+</script>

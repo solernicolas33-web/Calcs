@@ -8,6 +8,7 @@
   --ink: #0f172a;
   --mute: #475569;
   --accent: #2563eb;
+  --accent-hover: #1e4fc9;
   --gain: #059669;
   --soft: #f1f5f9;
   --code: #0f172a;
@@ -20,7 +21,8 @@ html.dark {
   --line: #1e293b;
   --ink: #f1f5f9;
   --mute: #94a3b8;
-  --accent: #3b82f6;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
   --gain: #10b981;
   --soft: #172033;
   --code: #0b1220;
@@ -35,7 +37,8 @@ html.dark {
     --line: #1e293b;
     --ink: #f1f5f9;
     --mute: #94a3b8;
-    --accent: #3b82f6;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
     --gain: #10b981;
     --soft: #172033;
     --code: #0b1220;
@@ -56,7 +59,7 @@ html.dark {
   --color-code: var(--code);
   --color-accent-soft: color-mix(in srgb, var(--accent) 10%, transparent);
   --color-gain-soft: color-mix(in srgb, var(--gain) 10%, transparent);
-  --color-accent-hover: color-mix(in srgb, var(--accent) 85%, black);
+  --color-accent-hover: var(--accent-hover);
 }
 
 body { background: var(--bg); color: var(--ink); }

@@ -7,6 +7,6 @@ export default defineConfig({
   site: 'https://calcs-psi.vercel.app',
   output: 'static',
   trailingSlash: 'always',
-  integrations: [sitemap()],
+  integrations: [sitemap({ filter: (page) => !page.includes('/admin/') })],
   vite: { plugins: [tailwindcss()] },
 });
