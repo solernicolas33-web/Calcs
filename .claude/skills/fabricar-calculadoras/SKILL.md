@@ -66,6 +66,13 @@ Para calculadoras fiscales o laborales de un país (Ganancias/ARCA, aguinaldo/UM
 - Mecánica: script inline en `<head>` de `Base.astro` aplica la clase `dark`/`light` antes del primer render (sin parpadeo) según `localStorage['tema']` o `prefers-color-scheme`; el botón Sol/Luna alterna, guarda la elección y dispara el evento `window` `tema-cambio`. Sin JS aplica `@media (prefers-color-scheme: dark)`.
 - Gráficos Chart.js: los colores (ejes, grillas, leyendas, series) se leen de las variables CSS en `tema()` dentro de `Calculadora.astro` y se recalculan en cada `render()`; se redibuja al recibir `tema-cambio`. Cualquier gráfico o widget nuevo debe escuchar ese evento.
 
+## Monetización, legales y SEO interno (no tocar la estructura en nuevos lotes)
+- **Páginas legales**: `src/pages/privacidad.astro`, `terminos.astro`, `acerca.astro`, enlazadas en el footer de `Base.astro`. `acerca` lee `PUBLIC_CONTACT_EMAIL` (sin valor muestra un aviso, no un enlace roto). Si se añade analítica o un nuevo proveedor publicitario, actualizar `privacidad.astro`.
+- **`src/components/AdSlot.astro`** (`slotId`): no renderiza nada sin `PUBLIC_ADSENSE_CLIENT` ni `slotId`; con ellos, contenedor responsivo con etiqueta "Publicidad". `Base.astro` carga el script de AdSense solo si existe la variable. En `[slug].astro` hay dos slots: tras el resultado (`PUBLIC_ADSENSE_SLOT_RESULTADO`) y antes de las FAQ (`PUBLIC_ADSENSE_SLOT_FAQ`). Variables listadas en `.env.example`.
+- **`src/components/ContextualCta.astro`** (`categoria`): lee `data/monetizacion.json`. `enabled: false` → no muestra nada. Para activarlo: `enabled: true` y completar `titulo`, `texto`, `boton`, `url` en `porCategoria["<categoría exacta>"]`; enlaces con `rel="sponsored"`. **Una categoría nueva en el JSON de calculadoras debe añadirse también en `porCategoria`.**
+- **Migas de pan**: `[slug].astro` muestra `Inicio › Categoría › Calculadora` (la categoría enlaza a `/#<slug-categoría>`, ids de `index.astro`) y emite JSON-LD `BreadcrumbList` junto a `WebApplication` y `FAQPage`. No romper el cálculo de `slugCat`, que debe coincidir con el de `index.astro`.
+- Todo componente nuevo usa los tokens claro/oscuro, nunca colores fijos.
+
 ## Checklist obligatorio antes de terminar
 1. `npm test` al 100 %.
 2. `npm run build` sin errores.

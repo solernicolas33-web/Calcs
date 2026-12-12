@@ -1,0 +1,14 @@
+---
+import config from '../../data/monetizacion.json';
+const { categoria } = Astro.props;
+const item = config.enabled ? config.porCategoria?.[categoria] : null;
+const activo = item && item.url && item.titulo;
+---
+{activo && (
+  <aside class="my-8 rounded-xl border border-line border-l-4 border-l-accent bg-card p-5" aria-label="Recomendación">
+    <p class="text-[10px] uppercase tracking-widest text-mute">Recomendado · enlace patrocinado</p>
+    <h2 class="mt-1 text-lg font-bold text-ink">{item.titulo}</h2>
+    {item.texto && <p class="mt-1 text-mute">{item.texto}</p>}
+    <a href={item.url} target="_blank" rel="sponsored noopener noreferrer" class="mt-3 inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-white transition hover:bg-accent-hover">{item.boton || 'Ver más'}</a>
+  </aside>
+)}

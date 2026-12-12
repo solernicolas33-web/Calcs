@@ -1,0 +1,12 @@
+---
+// Slot de AdSense. Sin PUBLIC_ADSENSE_CLIENT no renderiza nada (cero cajas vacías).
+const { slotId } = Astro.props;
+const client = import.meta.env.PUBLIC_ADSENSE_CLIENT;
+---
+{client && slotId && (
+  <aside class="my-8" aria-label="Publicidad">
+    <p class="mb-1 text-center text-[10px] uppercase tracking-widest text-mute">Publicidad</p>
+    <ins class="adsbygoogle block" style="display:block" data-ad-client={client} data-ad-slot={slotId} data-ad-format="auto" data-full-width-responsive="true"></ins>
+    <script is:inline>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+  </aside>
+)}

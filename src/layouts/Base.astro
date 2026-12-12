@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 const { title, description, jsonLd = [], noindex = false } = Astro.props;
+const adsClient = import.meta.env.PUBLIC_ADSENSE_CLIENT;
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 ---
 <!doctype html>
@@ -28,6 +29,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
+    {adsClient && <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsClient}`} crossorigin="anonymous"></script>}
     {jsonLd.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
   </head>
   <body class="min-h-screen bg-bg text-ink antialiased">
@@ -46,7 +48,12 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     </header>
     <slot />
     <footer class="mt-16 border-t border-line bg-card py-6 text-center text-sm text-mute">
-      Los resultados son estimaciones informativas y no constituyen asesoramiento financiero.
+      <nav aria-label="Enlaces legales" class="mb-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+        <a href="/acerca/" class="hover:text-accent hover:underline">Acerca del portal</a>
+        <a href="/privacidad/" class="hover:text-accent hover:underline">Política de privacidad</a>
+        <a href="/terminos/" class="hover:text-accent hover:underline">Términos de uso</a>
+      </nav>
+      <p class="px-4">Los resultados son estimaciones informativas y no constituyen asesoramiento financiero.</p>
     </footer>
     <script>
       const root = document.documentElement;

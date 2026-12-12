@@ -1,6 +1,8 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Calculadora from '../../components/Calculadora.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import ContextualCta from '../../components/ContextualCta.astro';
 import { calculadoras, relacionadas } from '../../lib/calculadoras.js';
 
 export function getStaticPaths() {
@@ -10,6 +12,8 @@ export function getStaticPaths() {
 const { calc } = Astro.props;
 const url = new URL(`/calculadora/${calc.slug}/`, Astro.site).href;
 const rel = relacionadas(calc, 4);
+
+const slugCat = calc.categoria.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 const jsonLd = [
   {
@@ -32,17 +36,34 @@ const jsonLd = [
       acceptedAnswer: { '@type': 'Answer', text: f.a },
     })),
   },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: new URL('/', Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: calc.categoria, item: new URL(`/#${slugCat}`, Astro.site).href },
+      { '@type': 'ListItem', position: 3, name: calc.nombre, item: url },
+    ],
+  },
 ];
 ---
 <Base title={calc.titulo} description={calc.descripcion} jsonLd={jsonLd}>
   <main class="mx-auto max-w-5xl px-4 py-8">
     <nav aria-label="Migas de pan" class="mb-3 text-sm text-mute">
-      <a href="/" class="hover:underline">Inicio</a> › <span>{calc.categoria}</span>
+      <ol class="flex flex-wrap items-center gap-1">
+        <li><a href="/" class="hover:underline">Inicio</a></li>
+        <li aria-hidden="true">›</li>
+        <li><a href={`/#${slugCat}`} class="hover:underline">{calc.categoria}</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page" class="text-ink">{calc.nombre}</li>
+      </ol>
     </nav>
     <h1 class="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">{calc.nombre}</h1>
     <p class="mt-2 mb-8 max-w-2xl text-mute">{calc.resumen}</p>
 
     <Calculadora calc={calc} />
+    <ContextualCta categoria={calc.categoria} />
+    <AdSlot slotId={import.meta.env.PUBLIC_ADSENSE_SLOT_RESULTADO} />
 
     <article class="mt-14 space-y-10">
       <section>
@@ -66,6 +87,8 @@ const jsonLd = [
           {calc.ejemplo.map((p) => <p>{p}</p>)}
         </div>
       </section>
+
+      <AdSlot slotId={import.meta.env.PUBLIC_ADSENSE_SLOT_FAQ} />
 
       <section>
         <h2 class="mb-3 flex items-center gap-2 text-2xl font-bold text-ink"><span class="h-6 w-1 rounded bg-accent"></span>Preguntas frecuentes</h2>

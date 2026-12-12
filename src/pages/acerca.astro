@@ -1,0 +1,29 @@
+---
+import Base from '../layouts/Base.astro';
+const email = import.meta.env.PUBLIC_CONTACT_EMAIL;
+---
+<Base title="Acerca de Calculadoras Pro | Metodología y Contacto" description="Conoce Calculadoras Pro, cómo validamos matemáticamente cada fórmula con pruebas automáticas y cómo contactarnos para correcciones o sugerencias.">
+  <main class="mx-auto max-w-3xl px-4 py-10">
+    <h1 class="text-3xl font-extrabold tracking-tight text-ink">Acerca de Calculadoras Pro</h1>
+    <p class="mt-2 text-sm text-mute">Última actualización: diciembre de 2026</p>
+    <div class="mt-6 space-y-3 leading-relaxed text-ink [&_a]:text-accent [&_a]:underline [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6 [&_ul]:marker:text-accent">
+
+      <p>Calculadoras Pro es un portal gratuito de calculadoras en español para finanzas, impuestos y laboral (Argentina, México y España), salud, hogar y utilidades diarias. Sin registro y con resultados inmediatos, gráficos y tablas de desglose.</p>
+      <h2 class="mt-8 mb-2 text-xl font-bold text-ink">Metodología de validación</h2>
+      <ul>
+        <li>Cada calculadora explica su fórmula, las variables y un ejemplo con cifras calculadas por el propio motor.</li>
+        <li>Cada fórmula se prueba con pruebas automáticas: valores verificables a mano y una implementación independiente en otro lenguaje cruzada contra el motor real.</li>
+        <li>Se prueban casos límite: ceros, topes, límites de tramos y cambios de categoría.</li>
+        <li>Los parámetros que cambian (tasas, escalas, topes) son editables o están documentados con su vigencia.</li>
+      </ul>
+      <p>Los resultados son orientativos; consulta los <a href="/terminos/">Términos de Uso</a>.</p>
+      <h2 class="mt-8 mb-2 text-xl font-bold text-ink">Contacto</h2>
+      {email ? (
+        <p>¿Encontraste un error o quieres sugerir una calculadora? Escríbenos a <a href={`mailto:${email}`}>{email}</a>.</p>
+      ) : (
+        <p>Próximamente habilitaremos un correo de contacto para reportar errores y sugerencias.</p>
+      )}
+
+    </div>
+  </main>
+</Base>
