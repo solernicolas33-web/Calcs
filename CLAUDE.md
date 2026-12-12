@@ -3,6 +3,9 @@
 ## Objetivo
 Construir un portal web ultrarrápido de calculadoras (finanzas, impuestos, salud, física, conversión) 100% estático (SSG) optimizado para SEO en español.
 
+## Dominio Oficial
+El dominio oficial del sitio es `https://calcs-psi.vercel.app`. Todos los lotes futuros deben usarlo en `site` de `astro.config.mjs`, en el `Sitemap` de `public/robots.txt`, en canonicals, JSON-LD y cualquier URL absoluta. No usar dominios placeholder.
+
 ## Estándares de Calidad Obligatorios (Nivel Pro)
 1. **UI/UX Moderna:** Usar Tailwind CSS. Diseño limpio, responsive, con sliders interactivos + inputs numéricos sincronizados, botones de "Copiar resultado" y "Reiniciar".
 2. **Visualización de Datos:** Toda calculadora financiera o de proyección debe incluir un gráfico dinámico (usando Chart.js o Recharts) y una tabla de desglose año por año / paso a paso.
