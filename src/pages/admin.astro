@@ -76,6 +76,10 @@ Verifica parámetros fiscales/laborales en fuentes oficiales e indica los que no
 
 const datos = {
   pass: PASS,
+  calcs: calculadoras.map((c) => ({ slug: c.slug, nombre: c.nombre, categoria: c.categoria })),
+  promptBase: prompt,
+  ctx: `Estado actual: ${calculadoras.length} calculadoras (${porCategoria.map((c) => `${c.nombre}: ${c.total}`).join('; ')}). No repitas estos slugs:\n${calculadoras.map((c) => c.slug).join(', ')}`,
+  fallbackLote: lote.map((i) => `${i.nombre} — slug sugerido: ${i.slug} — categoría: ${i.cat} — enfoque: ${i.pais}`),
   porCategoria,
   paises,
 };
@@ -85,6 +89,7 @@ const datos = {
   description="Panel privado de control de la fábrica de calculadoras."
   noindex
 >
+  <div class="admin-theme fixed inset-0 z-50 overflow-y-auto bg-bg text-ink">
   <main class="mx-auto max-w-5xl px-4 py-10">
     <!-- Pantalla de acceso -->
     <section id="login" class="mx-auto mt-10 max-w-sm rounded-2xl border border-line bg-card p-6">
@@ -94,8 +99,8 @@ const datos = {
         <label class="sr-only" for="pass">Contraseña</label>
         <input id="pass" type="password" autocomplete="current-password" required
           class="w-full rounded-xl border border-line bg-card text-ink px-4 py-2.5 text-sm focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25" />
-        <p id="error" hidden class="text-sm text-red-600 dark:text-red-400">Contraseña incorrecta.</p>
-        <button type="submit" class="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover">Entrar</button>
+        <p id="error" hidden class="text-sm text-[#FB923C]">Contraseña incorrecta.</p>
+        <button type="submit" class="w-full rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-accent-hover">Entrar</button>
       </form>
     </section>
 
@@ -126,6 +131,29 @@ const datos = {
             <p class="mb-2 text-sm font-medium">Por país / enfoque</p>
             <div class="relative h-48"><canvas id="ch-pais" role="img" aria-label="Gráfico de barras de calculadoras por país"></canvas></div>
           </div>
+        </div>
+      </section>
+
+      <!-- Search Console -->
+      <section aria-labelledby="h-gsc">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="h-gsc" class="text-xl font-bold">Rendimiento Orgánico Diario (Google Search Console)</h2>
+          <div class="flex gap-2" role="group" aria-label="Período">
+            <button type="button" data-range="7d" class="rango rounded-lg border border-line bg-card px-3 py-1.5 text-sm font-medium text-ink transition hover:border-accent">7 días</button>
+            <button type="button" data-range="28d" class="rango activo rounded-lg border border-line bg-card px-3 py-1.5 text-sm font-medium text-ink transition hover:border-accent">28 días</button>
+            <button type="button" data-range="365d" class="rango rounded-lg border border-line bg-card px-3 py-1.5 text-sm font-medium text-ink transition hover:border-accent">Anual (365 días)</button>
+          </div>
+        </div>
+        <div class="rounded-2xl border border-line bg-card p-5">
+          <p id="gsc-msg" class="mb-3 text-sm text-mute" role="status">Cargando datos de Search Console…</p>
+          <div class="relative h-72"><canvas id="ch-gsc" role="img" aria-label="Gráfico de líneas de clics e impresiones diarios"></canvas></div>
+        </div>
+        <div class="mt-4 overflow-x-auto rounded-2xl border border-line bg-card">
+          <table class="w-full text-sm">
+            <caption class="p-3 text-left text-sm font-semibold">Calculadoras con más clics e impresiones reales</caption>
+            <thead class="bg-soft text-left text-mute"><tr><th class="p-3">Calculadora</th><th class="p-3 text-right">Clics</th><th class="p-3 text-right">Impresiones</th></tr></thead>
+            <tbody id="gsc-top"><tr><td colspan="3" class="p-3 text-mute">Sin datos todavía.</td></tr></tbody>
+          </table>
         </div>
       </section>
 
@@ -183,8 +211,9 @@ const datos = {
         </div>
         <div class="mt-4 rounded-2xl border border-line bg-card p-5">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-semibold">Prompt para Claude Code ({lote.length} calculadoras sugeridas)</h3>
-            <button id="copiar" type="button" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-accent-hover">Copiar prompt</button>
+            <h3 class="font-semibold">Prompt para Claude Code (<span id="prompt-n">{lote.length}</span> calculadoras sugeridas)</h3>
+            <p id="prompt-fuente" class="w-full text-xs text-mute">Fuente: catálogo de cobertura por categorías (sin datos reales en Search Console).</p>
+            <button id="copiar" type="button" class="rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-[#09090B] transition hover:bg-accent-hover">Copiar prompt</button>
           </div>
           <pre id="prompt" class="mt-3 max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-line bg-soft p-4 text-xs text-ink">{prompt}</pre>
           <p id="copiado" hidden class="mt-2 text-sm text-gain" role="status">¡Prompt copiado!</p>
@@ -216,12 +245,25 @@ const datos = {
       </section>
     </div>
   </main>
+  </div>
   <script type="application/json" id="datos" set:html={JSON.stringify(datos)}></script>
 </Base>
 
+<style is:global>
+  /* Tema propio del panel: siempre Negro, Naranja y Blanco (independiente del modo claro/oscuro público) */
+  .admin-theme {
+    --bg: #09090b; --card: #121215; --line: #27272a; --ink: #fafafa; --mute: #a1a1aa;
+    --accent: #f97316; --accent-hover: #ea580c; --accent-2: #fb923c; --gain: #fb923c;
+    --soft: #18181b; --code: #09090b; color-scheme: dark;
+  }
+  .admin-theme input[type="range"] { accent-color: #f97316; }
+  .admin-theme ::selection { background: #f97316; color: #09090b; }
+  .admin-theme .rango.activo { background: #f97316; color: #09090b; border-color: #f97316; }
+</style>
+
 <script>
-  import { Chart, DoughnutController, BarController, ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend } from 'chart.js';
-  Chart.register(DoughnutController, BarController, ArcElement, BarElement, CategoryScale, LinearScale, Tooltip, Legend);
+  import { Chart, DoughnutController, BarController, LineController, ArcElement, BarElement, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler } from 'chart.js';
+  Chart.register(DoughnutController, BarController, LineController, ArcElement, BarElement, LineElement, PointElement, CategoryScale, LinearScale, Tooltip, Legend, Filler);
 
   const datos = JSON.parse(document.getElementById('datos')!.textContent!);
   const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -253,42 +295,123 @@ const datos = {
   });
 
   function iniciar() {
-    // ---- Gráficos (colores desde variables CSS; se redibujan con tema-cambio) ----
-    const charts: Chart[] = [];
-    const css = () => getComputedStyle(document.documentElement);
-    const colores = () => {
-      const v = (n: string) => css().getPropertyValue(n).trim();
-      const oscuro = document.documentElement.classList.contains('dark') ||
-        (!document.documentElement.classList.contains('light') && matchMedia('(prefers-color-scheme: dark)').matches);
-      return {
-        serie: oscuro ? ['#3b82f6', '#fbbf24', '#10b981', '#a78bfa'] : ['#2563eb', '#f59e0b', '#059669', '#7c3aed'],
-        texto: v('--mute'), grilla: v('--line'), card: v('--card'),
-      };
-    };
-    function dibujar() {
-      charts.forEach((c) => c.destroy());
-      charts.length = 0;
-      const C = colores();
-      charts.push(new Chart($('ch-cat') as HTMLCanvasElement, {
-        type: 'doughnut',
-        data: { labels: datos.porCategoria.map((c: any) => c.nombre), datasets: [{ data: datos.porCategoria.map((c: any) => c.total), backgroundColor: C.serie, borderColor: C.card, borderWidth: 2 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: C.texto, boxWidth: 10, font: { size: 10 } } } } },
-      }));
-      charts.push(new Chart($('ch-pais') as HTMLCanvasElement, {
-        type: 'bar',
-        data: { labels: datos.paises.map((p: any) => p.nombre), datasets: [{ data: datos.paises.map((p: any) => p.total), backgroundColor: C.serie, borderRadius: 6 }] },
+    // ---- Gráficos: paleta fija Negro / Naranja / Blanco ----
+    const C = { serie: ['#F97316', '#FB923C', '#FAFAFA', '#A1A1AA'], texto: '#A1A1AA', grilla: '#27272A', card: '#121215', blanco: '#FAFAFA', naranja: '#F97316' };
+    new Chart($('ch-cat') as HTMLCanvasElement, {
+      type: 'doughnut',
+      data: { labels: datos.porCategoria.map((c: any) => c.nombre), datasets: [{ data: datos.porCategoria.map((c: any) => c.total), backgroundColor: C.serie, borderColor: C.card, borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: C.texto, boxWidth: 10, font: { size: 10 } } } } },
+    });
+    new Chart($('ch-pais') as HTMLCanvasElement, {
+      type: 'bar',
+      data: { labels: datos.paises.map((p: any) => p.nombre), datasets: [{ data: datos.paises.map((p: any) => p.total), backgroundColor: C.serie, borderRadius: 6 }] },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: C.texto }, grid: { display: false }, border: { color: C.grilla } },
+          y: { beginAtZero: true, ticks: { color: C.texto, precision: 0 }, grid: { color: C.grilla }, border: { color: C.grilla } },
+        },
+      },
+    });
+
+    // ---- Search Console (/api/gsc-stats) ----
+    const nf = new Intl.NumberFormat('es-AR');
+    const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+    const porSlug = new Map<string, any>(datos.calcs.map((c: any) => [c.slug, c]));
+    const slugDe = (u: string) => { const m = u.match(/\/calculadora\/([^/?#]+)/); return m ? m[1] : null; };
+    const gscCanvas = $('ch-gsc') as HTMLCanvasElement;
+    let gscChart: Chart | null = null;
+    let pedido = 0;
+
+    function pintarGrafico(daily: any[]) {
+      gscChart?.destroy();
+      gscChart = null;
+      if (!daily.length) return;
+      const ctx = gscCanvas.getContext('2d')!;
+      const grad = ctx.createLinearGradient(0, 0, 0, gscCanvas.clientHeight || 288);
+      grad.addColorStop(0, 'rgba(249,115,22,0.35)');
+      grad.addColorStop(1, 'rgba(249,115,22,0.02)');
+      const largo = daily.length > 60;
+      gscChart = new Chart(gscCanvas, {
+        type: 'line',
+        data: {
+          labels: daily.map((d) => d.date),
+          datasets: [
+            { label: 'Clics diarios', data: daily.map((d) => d.clicks), borderColor: C.naranja, backgroundColor: grad, fill: true, tension: 0.25, borderWidth: 2, pointRadius: largo ? 0 : 3, pointHoverRadius: 5 },
+            { label: 'Impresiones diarias', data: daily.map((d) => d.impressions), borderColor: C.blanco, backgroundColor: 'transparent', fill: false, tension: 0.25, borderWidth: 2, pointRadius: largo ? 0 : 3, pointHoverRadius: 5 },
+          ],
+        },
         options: {
-          responsive: true, maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
+          responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: C.texto } } },
           scales: {
-            x: { ticks: { color: C.texto }, grid: { display: false }, border: { color: C.grilla } },
-            y: { beginAtZero: true, ticks: { color: C.texto, precision: 0 }, grid: { color: C.grilla }, border: { color: C.grilla } },
+            x: { ticks: { color: C.texto, maxTicksLimit: largo ? 12 : 14, maxRotation: 0 }, grid: { color: C.grilla }, border: { color: C.grilla } },
+            y: { min: 0, beginAtZero: true, ticks: { color: C.texto, precision: 0 }, grid: { color: C.grilla }, border: { color: C.grilla } },
           },
         },
-      }));
+      });
     }
-    dibujar();
-    window.addEventListener('tema-cambio', dibujar);
+
+    function pintarTabla(top: any[]) {
+      const filas = top.map((t) => {
+        const slug = slugDe(t.page);
+        const c = slug ? porSlug.get(slug) : null;
+        const nombre = c ? `<a class="text-accent hover:underline" href="/calculadora/${slug}/">${esc(c.nombre)}</a>` : `<span class="text-mute">${esc(t.page)}</span>`;
+        return `<tr class="border-t border-line"><td class="p-3">${nombre}</td><td class="p-3 text-right font-semibold">${nf.format(t.clicks)}</td><td class="p-3 text-right">${nf.format(t.impressions)}</td></tr>`;
+      });
+      $('gsc-top').innerHTML = filas.join('') || '<tr><td colspan="3" class="p-3 text-mute">Sin datos todavía.</td></tr>';
+    }
+
+    // Prompt: prioriza variantes de las 3 calculadoras reales con mejor rendimiento; fallback = catálogo por cobertura
+    function actualizarPrompt(top: any[]) {
+      const reales = top
+        .map((t) => ({ ...t, c: porSlug.get(slugDe(t.page) ?? '') }))
+        .filter((t) => t.c && (t.clicks > 0 || t.impressions > 0))
+        .slice(0, 3);
+      const el = $('prompt');
+      if (!reales.length) {
+        el.textContent = datos.promptBase;
+        $('prompt-n').textContent = String(datos.fallbackLote.length);
+        $('prompt-fuente').textContent = 'Fuente: catálogo de cobertura por categorías (sin datos reales en Search Console).';
+        return;
+      }
+      el.textContent = `Usa el contexto del proyecto y sigue \`.claude/skills/fabricar-calculadoras/SKILL.md\` (motores puros, tests, SEO, rigor legal, modo claro/oscuro) para generar un nuevo lote de 10 calculadoras.
+
+Search Console reporta estas calculadoras con mejor rendimiento real:
+${reales.map((t, i) => `${i + 1}. ${t.c.nombre} (${t.c.slug}) — ${nf.format(t.clicks)} clics, ${nf.format(t.impressions)} impresiones — categoría: ${t.c.categoria}`).join('\n')}
+
+Prioriza crear 10 variantes o calculadoras complementarias basadas en ellas (mismo público y país, distinta intención de búsqueda: casos particulares, comparadores, inversas, versiones por país). Repártelas entre las 3, con slugs y títulos nuevos y sin canibalizar las existentes.
+
+${datos.ctx}
+
+Verifica parámetros fiscales/laborales en fuentes oficiales e indica los que no pudiste verificar. Al terminar: \`npm test\` al 100 %, \`npm run build\` sin errores, commit y push.`;
+      $('prompt-n').textContent = '10';
+      $('prompt-fuente').textContent = `Fuente: datos reales de Search Console (top ${reales.length} calculadoras por clics).`;
+    }
+
+    async function cargarGsc(range: string) {
+      const mi = ++pedido;
+      $('gsc-msg').textContent = 'Cargando datos de Search Console…';
+      try {
+        const r = await fetch(`/api/gsc-stats?range=${range}`);
+        const j = await r.json();
+        if (mi !== pedido) return;
+        pintarGrafico(j.daily ?? []);
+        pintarTabla(j.topPages ?? []);
+        actualizarPrompt(j.topPages ?? []);
+        $('gsc-msg').textContent = j.configured && j.daily?.length ? `Datos reales de Search Console · ${range === '365d' ? 'último año' : 'últimos ' + parseInt(range) + ' días'}.` : (j.message || 'Sin datos.');
+      } catch {
+        if (mi !== pedido) return;
+        pintarGrafico([]); pintarTabla([]); actualizarPrompt([]);
+        $('gsc-msg').textContent = 'No se pudo contactar con /api/gsc-stats (¿entorno local sin función serverless?).';
+      }
+    }
+    document.querySelectorAll<HTMLButtonElement>('.rango').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.rango').forEach((x) => x.classList.toggle('activo', x === b));
+      cargarGsc(b.dataset.range!);
+    }));
+    cargarGsc('28d');
 
     // ---- Simulador ----
     const usd = (n: number) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'USD', maximumFractionDigits: n < 100 ? 2 : 0 }).format(n);
