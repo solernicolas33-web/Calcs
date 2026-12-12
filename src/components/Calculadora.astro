@@ -15,16 +15,26 @@ const config = {
       {calc.inputs.map((inp) => (
         <div data-field={inp.id}>
           <label class="mb-1 block text-sm font-medium text-slate-700" for={`n-${inp.id}`}>{inp.label}</label>
-          <div class="flex items-center gap-2">
-            <input id={`n-${inp.id}`} data-num type="number" inputmode="decimal"
-              min={inp.min} max={inp.max} step={inp.step} value={inp.default}
-              class="w-36 rounded-lg border border-slate-300 px-3 py-2 text-right text-sm font-semibold focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
-            <span class="text-sm text-slate-500">{inp.suffix ?? (inp.fmt === 'pct' ? '%' : inp.fmt === 'money' ? '$' : '')}</span>
-          </div>
-          <input data-range type="range" aria-label={`${inp.label} (control deslizante)`}
-            min={inp.min} max={inp.max} step={inp.step} value={inp.default}
-            class="mt-2 w-full cursor-pointer" />
-          <div class="flex justify-between text-xs text-slate-400"><span>{inp.min}</span><span>{inp.max}</span></div>
+          {inp.options ? (
+            <div class="flex items-center gap-2">
+              <select id={`n-${inp.id}`} data-num class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100">
+                {inp.options.map((o) => <option value={o.value} selected={o.value === inp.default}>{o.label}</option>)}
+              </select>
+            </div>
+          ) : (
+            <>
+              <div class="flex items-center gap-2">
+                <input id={`n-${inp.id}`} data-num type="number" inputmode="decimal"
+                  min={inp.min} max={inp.max} step={inp.step} value={inp.default}
+                  class="w-36 rounded-lg border border-slate-300 px-3 py-2 text-right text-sm font-semibold focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+                <span class="text-sm text-slate-500">{inp.suffix ?? (inp.fmt === 'pct' ? '%' : inp.fmt === 'money' ? '$' : inp.fmt === 'eur' ? '€' : '')}</span>
+              </div>
+              <input data-range type="range" aria-label={`${inp.label} (control deslizante)`}
+                min={inp.min} max={inp.max} step={inp.step} value={inp.default}
+                class="mt-2 w-full cursor-pointer" />
+              <div class="flex justify-between text-xs text-slate-400"><span>{inp.min}</span><span>{inp.max}</span></div>
+            </>
+          )}
         </div>
       ))}
     </div>
@@ -114,9 +124,9 @@ const config = {
     const hasY1 = ch.datasets.some((d) => d.axis === 'y1');
     const scales = {
       x: { stacked: !!ch.stacked, ticks: { maxTicksLimit: 12 }, grid: { display: false } },
-      y: { stacked: !!ch.stacked, beginAtZero: true, ticks: { callback: (v) => format(+v, 'money') } },
+      y: { stacked: !!ch.stacked, beginAtZero: true, ticks: { callback: (v) => format(+v, ch.fmt ?? 'money') } },
     };
-    if (hasY1) scales.y1 = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { callback: (v) => format(+v, 'money') } };
+    if (hasY1) scales.y1 = { position: 'right', beginAtZero: true, grid: { drawOnChartArea: false }, ticks: { callback: (v) => format(+v, ch.fmt ?? 'money') } };
 
     if (!chart) {
       chart = new Chart(document.getElementById('chart'), {
@@ -128,7 +138,7 @@ const config = {
           interaction: { mode: 'index', intersect: false },
           plugins: {
             legend: { position: 'bottom' },
-            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${format(c.parsed.y, 'money')}` } },
+            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${format(c.parsed.y, ch.fmt ?? 'money')}` } },
           },
           scales,
         },
@@ -142,6 +152,10 @@ const config = {
   }
 
   for (const f of Object.values(fields)) {
+    if (!f.range) {
+      f.num.addEventListener('change', render);
+      continue;
+    }
     f.range.addEventListener('input', () => { f.num.value = f.range.value; render(); });
     f.num.addEventListener('input', () => {
       const v = parseFloat(f.num.value);
@@ -163,7 +177,7 @@ const config = {
   };
 
   document.getElementById('btn-reset').addEventListener('click', (e) => {
-    for (const f of Object.values(fields)) { f.num.value = f.def.default; f.range.value = f.def.default; }
+    for (const f of Object.values(fields)) { f.num.value = f.def.default; if (f.range) f.range.value = f.def.default; }
     render();
     flash(e.currentTarget, '¡Listo!');
   });
@@ -171,7 +185,10 @@ const config = {
   document.getElementById('btn-copy').addEventListener('click', async (e) => {
     const v = values();
     const lines = [cfg.nombre, ''];
-    for (const i of cfg.inputs) lines.push(`${i.label}: ${format(v[i.id], i.fmt)}${i.suffix ? ' ' + i.suffix : ''}`);
+    for (const i of cfg.inputs) {
+      const opt = i.options?.find((o) => o.value === v[i.id]);
+      lines.push(`${i.label}: ${opt ? opt.label : format(v[i.id], i.fmt) + (i.suffix ? ' ' + i.suffix : '')}`);
+    }
     lines.push('');
     for (const s of last.summary) lines.push(`${s.label}: ${format(s.value, s.fmt)}`);
     lines.push('', location.href);

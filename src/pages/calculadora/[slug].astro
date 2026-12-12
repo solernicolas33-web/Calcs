@@ -19,7 +19,7 @@ const jsonLd = [
     description: calc.descripcion,
     url,
     inLanguage: 'es',
-    applicationCategory: 'FinanceApplication',
+    applicationCategory: calc.appCategory ?? 'FinanceApplication',
     operatingSystem: 'Web',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   },

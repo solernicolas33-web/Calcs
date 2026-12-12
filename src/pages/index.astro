@@ -2,20 +2,40 @@
 import Base from '../layouts/Base.astro';
 import { calculadoras } from '../lib/calculadoras.js';
 const categorias = [...new Set(calculadoras.map((c) => c.categoria))];
+const slugCat = (c) => c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+const filtrable = calculadoras.length > 10;
 ---
 <Base
-  title="Calculadoras Online Gratis: Finanzas, Préstamos e Inversiones"
-  description="Calculadoras financieras gratuitas con gráficos y tablas de desglose: interés compuesto, inflación, plazo fijo vs dólar, préstamos y ROI."
+  title="Calculadoras Online Gratis: Finanzas, Laboral, Salud y Utilidades"
+  description="Calculadoras gratuitas con gráficos y tablas de desglose: aguinaldo, liquidación, Ganancias, IRPF, hipotecas, IMC, calorías, plazo fijo UVA, ahorro y más."
 >
   <main class="mx-auto max-w-5xl px-4 py-10">
     <h1 class="text-4xl font-extrabold tracking-tight text-slate-900">Calculadoras online gratis</h1>
-    <p class="mt-3 max-w-2xl text-lg text-slate-600">Herramientas rápidas y precisas con gráficos interactivos y tabla de desglose paso a paso.</p>
+    <p class="mt-3 max-w-2xl text-lg text-slate-600">Herramientas rápidas y precisas para Argentina, México y España, con gráficos interactivos y tabla de desglose paso a paso.</p>
+
+    {filtrable && (
+      <div id="filtros" class="mt-8 space-y-3">
+        <label class="sr-only" for="buscar">Buscar calculadora</label>
+        <input id="buscar" type="search" placeholder="Buscar calculadora (ej: aguinaldo, IMC, hipoteca)…" autocomplete="off"
+          class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+        <nav aria-label="Categorías" class="flex flex-wrap gap-2">
+          <button type="button" data-cat="todas" aria-pressed="true" class="chip rounded-full border px-4 py-1.5 text-sm font-medium transition">Todas <span class="text-xs opacity-70">({calculadoras.length})</span></button>
+          {categorias.map((cat) => (
+            <button type="button" data-cat={slugCat(cat)} aria-pressed="false" class="chip rounded-full border px-4 py-1.5 text-sm font-medium transition">
+              {cat} <span class="text-xs opacity-70">({calculadoras.filter((c) => c.categoria === cat).length})</span>
+            </button>
+          ))}
+        </nav>
+        <p id="sin-resultados" hidden class="text-sm text-slate-500">No encontramos calculadoras con ese criterio.</p>
+      </div>
+    )}
+
     {categorias.map((cat) => (
-      <section class="mt-10">
+      <section class="cat-section mt-10" data-section={slugCat(cat)} id={slugCat(cat)}>
         <h2 class="mb-4 text-2xl font-bold">{cat}</h2>
         <ul class="grid gap-4 sm:grid-cols-2">
           {calculadoras.filter((c) => c.categoria === cat).map((c) => (
-            <li>
+            <li data-card data-texto={`${c.nombre} ${c.resumen}`.toLowerCase()}>
               <a href={`/calculadora/${c.slug}/`} class="block h-full rounded-2xl border border-slate-200 bg-white p-5 transition hover:border-brand-500 hover:shadow">
                 <h3 class="font-semibold text-brand-700">{c.nombre}</h3>
                 <p class="mt-1 text-sm text-slate-600">{c.resumen}</p>
@@ -27,3 +47,44 @@ const categorias = [...new Set(calculadoras.map((c) => c.categoria))];
     ))}
   </main>
 </Base>
+
+<style is:global>
+  .chip { border-color: #cbd5e1; background: #fff; color: #334155; }
+  .chip:hover { border-color: #2563eb; }
+  .chip[aria-pressed='true'] { background: #1d4ed8; border-color: #1d4ed8; color: #fff; }
+</style>
+
+<script>
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('.chip')];
+  const input = document.getElementById('buscar') as HTMLInputElement | null;
+  const vacio = document.getElementById('sin-resultados');
+  let cat = 'todas';
+
+  function aplicar() {
+    const q = norm(input?.value ?? '').trim();
+    let visibles = 0;
+    document.querySelectorAll<HTMLElement>('.cat-section').forEach((sec) => {
+      const okCat = cat === 'todas' || sec.dataset.section === cat;
+      let n = 0;
+      sec.querySelectorAll<HTMLElement>('[data-card]').forEach((li) => {
+        const ok = okCat && (!q || norm(li.dataset.texto ?? '').includes(q));
+        li.hidden = !ok;
+        if (ok) n++;
+      });
+      sec.hidden = n === 0;
+      visibles += n;
+    });
+    if (vacio) vacio.hidden = visibles > 0;
+  }
+
+  chips.forEach((b) => b.addEventListener('click', () => {
+    cat = b.dataset.cat ?? 'todas';
+    chips.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    aplicar();
+  }));
+  input?.addEventListener('input', aplicar);
+  const hash = location.hash.slice(1);
+  const inicial = chips.find((b) => b.dataset.cat === hash);
+  if (inicial) inicial.click();
+</script>

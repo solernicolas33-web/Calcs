@@ -2,16 +2,49 @@
   {
     "slug": "interes-compuesto",
     "engine": "interes-compuesto",
-    "categoria": "Finanzas",
+    "categoria": "Finanzas e Inversiones",
     "nombre": "Calculadora de Interés Compuesto",
     "titulo": "Calculadora de Interés Compuesto con Aportes Mensuales | Gráfico y Tabla",
     "descripcion": "Calcula cuánto crecerá tu dinero con interés compuesto y aportes mensuales. Gráfico dinámico y tabla año por año. Gratis, rápida y sin registro.",
     "resumen": "Proyecta el crecimiento de tu capital con capitalización mensual y aportes periódicos.",
     "inputs": [
-      { "id": "capital", "label": "Capital inicial", "min": 0, "max": 1000000, "step": 500, "default": 10000, "fmt": "money" },
-      { "id": "aporte", "label": "Aporte mensual", "min": 0, "max": 20000, "step": 50, "default": 500, "fmt": "money" },
-      { "id": "tasa", "label": "Tasa de interés anual (TNA)", "min": 0, "max": 60, "step": 0.1, "default": 8, "fmt": "pct" },
-      { "id": "anios", "label": "Plazo", "min": 1, "max": 50, "step": 1, "default": 20, "fmt": "int", "suffix": "años" }
+      {
+        "id": "capital",
+        "label": "Capital inicial",
+        "min": 0,
+        "max": 1000000,
+        "step": 500,
+        "default": 10000,
+        "fmt": "money"
+      },
+      {
+        "id": "aporte",
+        "label": "Aporte mensual",
+        "min": 0,
+        "max": 20000,
+        "step": 50,
+        "default": 500,
+        "fmt": "money"
+      },
+      {
+        "id": "tasa",
+        "label": "Tasa de interés anual (TNA)",
+        "min": 0,
+        "max": 60,
+        "step": 0.1,
+        "default": 8,
+        "fmt": "pct"
+      },
+      {
+        "id": "anios",
+        "label": "Plazo",
+        "min": 1,
+        "max": 50,
+        "step": 1,
+        "default": 20,
+        "fmt": "int",
+        "suffix": "años"
+      }
     ],
     "comoFunciona": [
       "El interés compuesto es el mecanismo por el cual los intereses que ganas se suman al capital y, a partir de ese momento, también generan intereses. Con el paso del tiempo este efecto de bola de nieve hace que el crecimiento sea exponencial y no lineal.",
@@ -32,23 +65,57 @@
       "De ese total, 130.000 corresponden a lo que pusiste de tu bolsillo (10.000 + 500 × 240) y 213.778,24 son intereses: una rentabilidad total del 164,44 % sobre lo aportado."
     ],
     "faq": [
-      { "q": "¿Qué diferencia hay entre interés simple y compuesto?", "a": "En el interés simple los intereses se calculan siempre sobre el capital original. En el compuesto se calculan sobre el capital más los intereses ya acumulados, por eso el crecimiento se acelera con el tiempo." },
-      { "q": "¿Por qué importa tanto empezar a invertir temprano?", "a": "Porque el interés compuesto depende del tiempo: los últimos años de una inversión larga generan mucho más que los primeros. Empezar 5 o 10 años antes puede significar un capital final varias veces mayor con el mismo aporte mensual." },
-      { "q": "¿La calculadora considera impuestos o inflación?", "a": "No. El resultado es nominal y bruto, antes de impuestos, comisiones e inflación. Para estimar el efecto de los precios usa nuestra calculadora de inflación acumulada." }
+      {
+        "q": "¿Qué diferencia hay entre interés simple y compuesto?",
+        "a": "En el interés simple los intereses se calculan siempre sobre el capital original. En el compuesto se calculan sobre el capital más los intereses ya acumulados, por eso el crecimiento se acelera con el tiempo."
+      },
+      {
+        "q": "¿Por qué importa tanto empezar a invertir temprano?",
+        "a": "Porque el interés compuesto depende del tiempo: los últimos años de una inversión larga generan mucho más que los primeros. Empezar 5 o 10 años antes puede significar un capital final varias veces mayor con el mismo aporte mensual."
+      },
+      {
+        "q": "¿La calculadora considera impuestos o inflación?",
+        "a": "No. El resultado es nominal y bruto, antes de impuestos, comisiones e inflación. Para estimar el efecto de los precios usa nuestra calculadora de inflación acumulada."
+      }
     ]
   },
   {
     "slug": "inflacion-acumulada",
     "engine": "inflacion-acumulada",
-    "categoria": "Finanzas",
+    "categoria": "Finanzas e Inversiones",
     "nombre": "Calculadora de Inflación Acumulada",
     "titulo": "Calculadora de Inflación Acumulada y Poder Adquisitivo | Año por Año",
     "descripcion": "Descubre cuánto poder adquisitivo pierde tu dinero con la inflación y cuánto necesitarás en el futuro para comprar lo mismo. Con gráfico y tabla anual.",
     "resumen": "Calcula la inflación acumulada y cuánto valdrá tu dinero en el futuro.",
     "inputs": [
-      { "id": "monto", "label": "Monto actual", "min": 1000, "max": 10000000, "step": 1000, "default": 100000, "fmt": "money" },
-      { "id": "inflacion", "label": "Inflación anual estimada", "min": 0, "max": 300, "step": 0.5, "default": 25, "fmt": "pct" },
-      { "id": "anios", "label": "Plazo", "min": 1, "max": 30, "step": 1, "default": 5, "fmt": "int", "suffix": "años" }
+      {
+        "id": "monto",
+        "label": "Monto actual",
+        "min": 1000,
+        "max": 10000000,
+        "step": 1000,
+        "default": 100000,
+        "fmt": "money"
+      },
+      {
+        "id": "inflacion",
+        "label": "Inflación anual estimada",
+        "min": 0,
+        "max": 300,
+        "step": 0.5,
+        "default": 25,
+        "fmt": "pct"
+      },
+      {
+        "id": "anios",
+        "label": "Plazo",
+        "min": 1,
+        "max": 30,
+        "step": 1,
+        "default": 5,
+        "fmt": "int",
+        "suffix": "años"
+      }
     ],
     "comoFunciona": [
       "La inflación es el aumento sostenido de los precios. Cuando los precios suben, cada unidad de dinero compra menos bienes y servicios: es lo que se llama pérdida de poder adquisitivo.",
@@ -68,25 +135,75 @@
       "Para comprar lo que hoy cuesta 100.000 necesitarías 305.175,78. Dicho al revés: 100.000 guardados sin rendimiento tendrían un poder adquisitivo de apenas 32.768, una pérdida del 67,23 %."
     ],
     "faq": [
-      { "q": "¿Por qué la inflación acumulada no es la suma de las inflaciones anuales?", "a": "Porque cada año la suba de precios se calcula sobre el nivel de precios del año anterior, que ya incluye los aumentos previos. Se multiplican los factores (1 + i) de cada año; no se suman los porcentajes." },
-      { "q": "¿Puedo usar una inflación distinta cada año?", "a": "Esta calculadora asume una tasa anual constante. Si tienes datos de varios años, multiplica los factores (1 + inflación de cada año) y resta 1 para obtener la acumulada exacta." },
-      { "q": "¿Cómo protejo mi dinero de la inflación?", "a": "Invirtiendo en instrumentos cuyo rendimiento supere a la inflación, como bonos ajustables, activos reales o acciones. Puedes comparar alternativas con nuestras calculadoras de interés compuesto, plazo fijo vs. dólar y ROI." }
+      {
+        "q": "¿Por qué la inflación acumulada no es la suma de las inflaciones anuales?",
+        "a": "Porque cada año la suba de precios se calcula sobre el nivel de precios del año anterior, que ya incluye los aumentos previos. Se multiplican los factores (1 + i) de cada año; no se suman los porcentajes."
+      },
+      {
+        "q": "¿Puedo usar una inflación distinta cada año?",
+        "a": "Esta calculadora asume una tasa anual constante. Si tienes datos de varios años, multiplica los factores (1 + inflación de cada año) y resta 1 para obtener la acumulada exacta."
+      },
+      {
+        "q": "¿Cómo protejo mi dinero de la inflación?",
+        "a": "Invirtiendo en instrumentos cuyo rendimiento supere a la inflación, como bonos ajustables, activos reales o acciones. Puedes comparar alternativas con nuestras calculadoras de interés compuesto, plazo fijo vs. dólar y ROI."
+      }
     ]
   },
   {
     "slug": "plazo-fijo-vs-dolar",
     "engine": "plazo-fijo-vs-dolar",
-    "categoria": "Finanzas",
+    "categoria": "Finanzas e Inversiones",
     "nombre": "Calculadora Plazo Fijo vs Dólar",
     "titulo": "Plazo Fijo vs Dólar: ¿Qué Conviene? Calculadora con Gráfico",
     "descripcion": "Compara cuánto ganarías con un plazo fijo en pesos o comprando dólares según la devaluación esperada. Calculadora gratuita con tasa de equilibrio y tabla mensual.",
     "resumen": "Compara el rendimiento de un plazo fijo en pesos contra comprar dólares.",
     "inputs": [
-      { "id": "monto", "label": "Monto a invertir (pesos)", "min": 10000, "max": 100000000, "step": 10000, "default": 1000000, "fmt": "money" },
-      { "id": "tna", "label": "TNA del plazo fijo", "min": 0, "max": 200, "step": 0.5, "default": 40, "fmt": "pct" },
-      { "id": "dolar", "label": "Cotización actual del dólar", "min": 1, "max": 5000, "step": 1, "default": 1000, "fmt": "money" },
-      { "id": "devaluacion", "label": "Suba anual esperada del dólar", "min": 0, "max": 300, "step": 0.5, "default": 30, "fmt": "pct" },
-      { "id": "meses", "label": "Plazo", "min": 1, "max": 60, "step": 1, "default": 12, "fmt": "int", "suffix": "meses" }
+      {
+        "id": "monto",
+        "label": "Monto a invertir (pesos)",
+        "min": 10000,
+        "max": 100000000,
+        "step": 10000,
+        "default": 1000000,
+        "fmt": "money"
+      },
+      {
+        "id": "tna",
+        "label": "TNA del plazo fijo",
+        "min": 0,
+        "max": 200,
+        "step": 0.5,
+        "default": 40,
+        "fmt": "pct"
+      },
+      {
+        "id": "dolar",
+        "label": "Cotización actual del dólar",
+        "min": 1,
+        "max": 5000,
+        "step": 1,
+        "default": 1000,
+        "fmt": "money"
+      },
+      {
+        "id": "devaluacion",
+        "label": "Suba anual esperada del dólar",
+        "min": 0,
+        "max": 300,
+        "step": 0.5,
+        "default": 30,
+        "fmt": "pct"
+      },
+      {
+        "id": "meses",
+        "label": "Plazo",
+        "min": 1,
+        "max": 60,
+        "step": 1,
+        "default": 12,
+        "fmt": "int",
+        "suffix": "meses"
+      }
     ],
     "comoFunciona": [
       "La calculadora compara dos estrategias con el mismo capital en pesos: depositarlo en un plazo fijo, o convertirlo hoy a dólares y venderlos al final del período.",
@@ -107,23 +224,57 @@
       "El plazo fijo gana por 182.126,49. Para que el dólar lo igualara tendría que subir 48,21 % en el año, la TEA equivalente a esa TNA."
     ],
     "faq": [
-      { "q": "¿Esta calculadora predice el valor futuro del dólar?", "a": "No. Nadie puede predecirlo con certeza. La calculadora es un simulador de escenarios: tú ingresas la suba que esperas y ves cuál opción rinde más. Prueba varios valores para ver cuán sensible es el resultado." },
-      { "q": "¿Se incluyen impuestos, brechas o restricciones cambiarias?", "a": "No. El cálculo es bruto y usa una única cotización. Si compras o vendes dólares con distinta cotización (compra/venta, oficial/MEP), carga la cotización efectiva que te corresponda o descuenta la diferencia del resultado." },
-      { "q": "¿Qué es la TEA y por qué importa?", "a": "La tasa efectiva anual es lo que realmente rinde un año de plazo fijo con reinversión mensual. Es más alta que la TNA y es el umbral de suba del dólar que hace indiferente a las dos opciones." }
+      {
+        "q": "¿Esta calculadora predice el valor futuro del dólar?",
+        "a": "No. Nadie puede predecirlo con certeza. La calculadora es un simulador de escenarios: tú ingresas la suba que esperas y ves cuál opción rinde más. Prueba varios valores para ver cuán sensible es el resultado."
+      },
+      {
+        "q": "¿Se incluyen impuestos, brechas o restricciones cambiarias?",
+        "a": "No. El cálculo es bruto y usa una única cotización. Si compras o vendes dólares con distinta cotización (compra/venta, oficial/MEP), carga la cotización efectiva que te corresponda o descuenta la diferencia del resultado."
+      },
+      {
+        "q": "¿Qué es la TEA y por qué importa?",
+        "a": "La tasa efectiva anual es lo que realmente rinde un año de plazo fijo con reinversión mensual. Es más alta que la TNA y es el umbral de suba del dólar que hace indiferente a las dos opciones."
+      }
     ]
   },
   {
     "slug": "prestamo-sistema-frances",
     "engine": "prestamo-frances",
-    "categoria": "Préstamos",
+    "categoria": "Finanzas e Inversiones",
     "nombre": "Calculadora de Préstamo Sistema Francés",
     "titulo": "Calculadora de Préstamo Sistema Francés | Cuota y Tabla de Amortización",
     "descripcion": "Calcula la cuota fija de tu préstamo con sistema francés, el total de intereses y la tabla de amortización completa. Gráfico de capital vs interés.",
     "resumen": "Calcula la cuota fija, los intereses y la tabla de amortización de un préstamo.",
     "inputs": [
-      { "id": "monto", "label": "Monto del préstamo", "min": 10000, "max": 100000000, "step": 10000, "default": 1000000, "fmt": "money" },
-      { "id": "tna", "label": "TNA", "min": 0, "max": 300, "step": 0.5, "default": 60, "fmt": "pct" },
-      { "id": "cuotas", "label": "Cantidad de cuotas", "min": 1, "max": 360, "step": 1, "default": 24, "fmt": "int", "suffix": "cuotas" }
+      {
+        "id": "monto",
+        "label": "Monto del préstamo",
+        "min": 10000,
+        "max": 100000000,
+        "step": 10000,
+        "default": 1000000,
+        "fmt": "money"
+      },
+      {
+        "id": "tna",
+        "label": "TNA",
+        "min": 0,
+        "max": 300,
+        "step": 0.5,
+        "default": 60,
+        "fmt": "pct"
+      },
+      {
+        "id": "cuotas",
+        "label": "Cantidad de cuotas",
+        "min": 1,
+        "max": 360,
+        "step": 1,
+        "default": 24,
+        "fmt": "int",
+        "suffix": "cuotas"
+      }
     ],
     "comoFunciona": [
       "En el sistema francés de amortización pagas la misma cuota todos los meses. Lo que cambia es su composición: al comienzo la mayor parte de la cuota son intereses y, a medida que baja el saldo, crece la porción que amortiza capital.",
@@ -143,24 +294,66 @@
       "Pagarías en total 1.739.301,62, es decir 739.301,62 de intereses: un costo financiero del 73,93 % sobre lo que pediste. En la primera cuota, 50.000 son interés y 22.470,90 capital."
     ],
     "faq": [
-      { "q": "¿Qué diferencia hay entre el sistema francés y el alemán?", "a": "En el francés la cuota total es constante y el capital amortizado crece con el tiempo. En el alemán el capital amortizado es constante, por lo que la cuota empieza más alta y va bajando." },
-      { "q": "¿La cuota incluye seguros, comisiones o impuestos?", "a": "No. Es la cuota pura de capital e interés. Los seguros, gastos administrativos e IVA sobre intereses que cobre la entidad se suman aparte; consulta el costo financiero total (CFT) en tu contrato." },
-      { "q": "¿Conviene cancelar o adelantar cuotas?", "a": "Como al inicio la cuota es mayormente interés, adelantar capital en los primeros meses reduce más intereses futuros que hacerlo al final. Revisa si tu entidad cobra comisión por cancelación anticipada." }
+      {
+        "q": "¿Qué diferencia hay entre el sistema francés y el alemán?",
+        "a": "En el francés la cuota total es constante y el capital amortizado crece con el tiempo. En el alemán el capital amortizado es constante, por lo que la cuota empieza más alta y va bajando."
+      },
+      {
+        "q": "¿La cuota incluye seguros, comisiones o impuestos?",
+        "a": "No. Es la cuota pura de capital e interés. Los seguros, gastos administrativos e IVA sobre intereses que cobre la entidad se suman aparte; consulta el costo financiero total (CFT) en tu contrato."
+      },
+      {
+        "q": "¿Conviene cancelar o adelantar cuotas?",
+        "a": "Como al inicio la cuota es mayormente interés, adelantar capital en los primeros meses reduce más intereses futuros que hacerlo al final. Revisa si tu entidad cobra comisión por cancelación anticipada."
+      }
     ]
   },
   {
     "slug": "retorno-de-inversion-roi",
     "engine": "roi",
-    "categoria": "Inversiones",
+    "categoria": "Finanzas e Inversiones",
     "nombre": "Calculadora de Retorno de Inversión (ROI)",
     "titulo": "Calculadora de ROI: Retorno de Inversión Total y Anualizado",
     "descripcion": "Calcula el ROI de tu inversión, la ganancia neta y la rentabilidad anualizada (CAGR). Evalúa si una inversión valió la pena con gráfico y tabla anual.",
     "resumen": "Mide la rentabilidad total y anualizada de cualquier inversión.",
     "inputs": [
-      { "id": "inversion", "label": "Inversión inicial", "min": 100, "max": 10000000, "step": 100, "default": 10000, "fmt": "money" },
-      { "id": "final", "label": "Valor final de la inversión", "min": 0, "max": 20000000, "step": 100, "default": 15000, "fmt": "money" },
-      { "id": "ingresos", "label": "Ingresos adicionales recibidos", "min": 0, "max": 5000000, "step": 100, "default": 0, "fmt": "money" },
-      { "id": "anios", "label": "Tiempo de la inversión", "min": 0.5, "max": 30, "step": 0.5, "default": 3, "fmt": "num", "suffix": "años" }
+      {
+        "id": "inversion",
+        "label": "Inversión inicial",
+        "min": 100,
+        "max": 10000000,
+        "step": 100,
+        "default": 10000,
+        "fmt": "money"
+      },
+      {
+        "id": "final",
+        "label": "Valor final de la inversión",
+        "min": 0,
+        "max": 20000000,
+        "step": 100,
+        "default": 15000,
+        "fmt": "money"
+      },
+      {
+        "id": "ingresos",
+        "label": "Ingresos adicionales recibidos",
+        "min": 0,
+        "max": 5000000,
+        "step": 100,
+        "default": 0,
+        "fmt": "money"
+      },
+      {
+        "id": "anios",
+        "label": "Tiempo de la inversión",
+        "min": 0.5,
+        "max": 30,
+        "step": 0.5,
+        "default": 3,
+        "fmt": "num",
+        "suffix": "años"
+      }
     ],
     "comoFunciona": [
       "El ROI (Return on Investment) mide cuánto ganaste o perdiste en relación con lo que invertiste. Es un porcentaje, por lo que permite comparar inversiones de montos distintos.",
@@ -181,9 +374,2082 @@
       "Anualizado, el rendimiento es de 14,47 % por año, porque 1,5 elevado a 1/3 es 1,1447."
     ],
     "faq": [
-      { "q": "¿Qué es un buen ROI?", "a": "Depende del riesgo y del plazo. Una referencia útil es compararlo con alternativas de bajo riesgo y con la inflación: si el ROI anualizado no las supera, la inversión no creó valor real." },
-      { "q": "¿Por qué el ROI anualizado es más útil que el ROI total?", "a": "Porque un 50 % en 3 años y un 50 % en 10 años son rendimientos muy distintos. El ROI anualizado normaliza el tiempo y permite comparar inversiones entre sí." },
-      { "q": "¿El ROI puede ser negativo?", "a": "Sí. Si el valor final más los ingresos es menor que lo invertido, el ROI es negativo e indica una pérdida. Si el retorno total es cero, la pérdida es del 100 %." }
+      {
+        "q": "¿Qué es un buen ROI?",
+        "a": "Depende del riesgo y del plazo. Una referencia útil es compararlo con alternativas de bajo riesgo y con la inflación: si el ROI anualizado no las supera, la inversión no creó valor real."
+      },
+      {
+        "q": "¿Por qué el ROI anualizado es más útil que el ROI total?",
+        "a": "Porque un 50 % en 3 años y un 50 % en 10 años son rendimientos muy distintos. El ROI anualizado normaliza el tiempo y permite comparar inversiones entre sí."
+      },
+      {
+        "q": "¿El ROI puede ser negativo?",
+        "a": "Sí. Si el valor final más los ingresos es menor que lo invertido, el ROI es negativo e indica una pérdida. Si el retorno total es cero, la pérdida es del 100 %."
+      }
+    ]
+  },
+  {
+    "slug": "calculadora-aguinaldo-sac-argentina",
+    "engine": "aguinaldo-sac",
+    "categoria": "Finanzas y Laboral Argentina",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Aguinaldo SAC Argentina",
+    "titulo": "Calculadora de Aguinaldo SAC Argentina 2026 | Bruto y Neto",
+    "descripcion": "Calcula tu aguinaldo (SAC) en Argentina: proporcional a los días trabajados, con descuentos de ley y neto estimado. Gráfico y detalle mes a mes.",
+    "resumen": "Calcula el SAC bruto y neto, completo o proporcional a los días trabajados.",
+    "inputs": [
+      {
+        "id": "mejorSueldo",
+        "label": "Mejor sueldo bruto mensual del semestre",
+        "min": 100000,
+        "max": 20000000,
+        "step": 10000,
+        "default": 1800000,
+        "fmt": "money"
+      },
+      {
+        "id": "semestre",
+        "label": "Semestre que querés calcular",
+        "min": 181,
+        "max": 184,
+        "step": 0.000001,
+        "default": 184,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 181,
+            "label": "1.er semestre (enero–junio)"
+          },
+          {
+            "value": 184,
+            "label": "2.º semestre (julio–diciembre)"
+          }
+        ]
+      },
+      {
+        "id": "dias",
+        "label": "Días trabajados en el semestre",
+        "min": 1,
+        "max": 184,
+        "step": 1,
+        "default": 184,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "descuentos",
+        "label": "Descuentos de ley sobre el SAC",
+        "min": 0,
+        "max": 30,
+        "step": 0.5,
+        "default": 17,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "El Sueldo Anual Complementario (SAC o aguinaldo) equivale a la mitad de la mejor remuneración mensual, normal y habitual, que cobraste en el semestre. Se paga dos veces al año: el primer semestre (enero–junio) vence el 30 de junio y el segundo (julio–diciembre) hasta el 18 de diciembre.",
+      "Si no trabajaste el semestre completo, el SAC es proporcional: se divide la mitad del mejor sueldo por los días del semestre (181 o 184) y se multiplica por los días efectivamente trabajados. Es lo mismo que cobrar 1/12 del mejor sueldo por cada mes trabajado.",
+      "Sobre el aguinaldo se aplican los mismos descuentos que sobre el sueldo (11 % jubilación, 3 % PAMI y 3 % obra social, 17 % en total). La tabla muestra cómo se devenga mes a mes y el gráfico compara lo devengado con el acumulado."
+    ],
+    "formula": {
+      "texto": "SAC bruto = (Mejor sueldo ÷ 2) × (Días trabajados ÷ Días del semestre)\nSAC neto = SAC bruto − (SAC bruto × Descuentos %)",
+      "variables": [
+        "Mejor sueldo = mayor remuneración mensual del semestre (incluye adicionales habituales)",
+        "Días del semestre = 181 (enero–junio) o 184 (julio–diciembre)",
+        "Descuentos = 17 % por defecto (jubilación, PAMI y obra social)"
+      ]
+    },
+    "ejemplo": [
+      "Con un mejor sueldo bruto de $ 1.800.000 y 92 días trabajados de un semestre de 184 días, el aguinaldo bruto es de $ 450.000 (3 meses proporcionales).",
+      "Al descontar el 17 % de aportes ($ 76.500), el aguinaldo neto estimado es de $ 373.500. Si hubieras trabajado el semestre completo, el SAC sería de $ 900.000."
+    ],
+    "faq": [
+      {
+        "q": "¿Qué sueldo se toma para calcular el aguinaldo?",
+        "a": "La mejor remuneración mensual, normal y habitual, devengada en el semestre (no necesariamente la del último mes). Se incluyen conceptos como adicionales por antigüedad o presentismo, y se excluyen los pagos no habituales."
+      },
+      {
+        "q": "¿Cuándo hay que pagar el aguinaldo?",
+        "a": "La primera cuota vence el 30 de junio y la segunda el 18 de diciembre, con un plazo de cuatro días hábiles adicionales. Si el empleador se atrasa, el trabajador puede reclamar el pago con intereses."
+      },
+      {
+        "q": "¿El aguinaldo paga Ganancias?",
+        "a": "Sí: el SAC integra la ganancia bruta del año para quienes están alcanzados por el impuesto, lo que puede aumentar la retención del mes en que se cobra. Usá la calculadora de Ganancias de cuarta categoría para estimarlo."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-liquidacion-final-despido-argentina",
+      "calculadora-impuesto-ganancias-cuarta-categoria",
+      "calculadora-aguinaldo-mexico",
+      "inflacion-acumulada"
+    ]
+  },
+  {
+    "slug": "calculadora-liquidacion-final-despido-argentina",
+    "engine": "liquidacion-despido",
+    "categoria": "Finanzas y Laboral Argentina",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Liquidación Final por Despido Argentina",
+    "titulo": "Liquidación Final por Despido sin Causa Argentina | Calculadora",
+    "descripcion": "Calcula tu liquidación final por despido sin causa en Argentina: indemnización, preaviso, integración, vacaciones y SAC proporcional, con desglose.",
+    "resumen": "Estima indemnización, preaviso, integración, vacaciones y SAC de un despido sin causa.",
+    "inputs": [
+      {
+        "id": "mejorSueldo",
+        "label": "Mejor remuneración mensual (bruta)",
+        "min": 100000,
+        "max": 20000000,
+        "step": 10000,
+        "default": 1800000,
+        "fmt": "money"
+      },
+      {
+        "id": "anios",
+        "label": "Años de antigüedad",
+        "min": 0,
+        "max": 45,
+        "step": 1,
+        "default": 4,
+        "fmt": "int",
+        "suffix": "años"
+      },
+      {
+        "id": "meses",
+        "label": "Meses adicionales de antigüedad",
+        "min": 0,
+        "max": 11,
+        "step": 1,
+        "default": 7,
+        "fmt": "int",
+        "suffix": "meses"
+      },
+      {
+        "id": "diaDespido",
+        "label": "Día del mes en que termina el vínculo",
+        "min": 1,
+        "max": 31,
+        "step": 1,
+        "default": 12,
+        "fmt": "int",
+        "suffix": "día"
+      },
+      {
+        "id": "diasMes",
+        "label": "Días que tiene ese mes",
+        "min": 28,
+        "max": 31,
+        "step": 1,
+        "default": 30,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "preaviso",
+        "label": "¿Se otorgó el preaviso?",
+        "min": 0,
+        "max": 1,
+        "step": 0.000001,
+        "default": 1,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 1,
+            "label": "No, se paga en la liquidación"
+          },
+          {
+            "value": 0,
+            "label": "Sí, fue otorgado"
+          }
+        ]
+      },
+      {
+        "id": "diasSemestre",
+        "label": "Días trabajados del semestre en curso",
+        "min": 0,
+        "max": 184,
+        "step": 1,
+        "default": 72,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "diasAnio",
+        "label": "Días trabajados del año (para vacaciones)",
+        "min": 0,
+        "max": 365,
+        "step": 1,
+        "default": 163,
+        "fmt": "int",
+        "suffix": "días"
+      }
+    ],
+    "comoFunciona": [
+      "En un despido sin justa causa la liquidación final suma varios rubros: los días trabajados del mes, la indemnización por antigüedad (art. 245 de la Ley de Contrato de Trabajo), el preaviso si no se otorgó (arts. 231 y 232), la integración del mes de despido (art. 233), las vacaciones no gozadas y el SAC proporcional.",
+      "La indemnización equivale a un mes de la mejor remuneración por cada año de servicio o fracción mayor a tres meses, con un mínimo de un mes. El preaviso es de un mes hasta cinco años de antigüedad y de dos meses si supera los cinco. La integración paga los días que faltaban para terminar el mes.",
+      "Las vacaciones proporcionales se calculan según tu antigüedad (14, 21, 28 o 35 días por año) y se pagan a razón de sueldo ÷ 25 por día. Sobre vacaciones, preaviso e integración se suma además 1/12 de SAC. Todo se calcula con base mensual de 30 días."
+    ],
+    "formula": {
+      "texto": "Indemnización = Mejor sueldo × años (fracción > 3 meses = 1 año)\nPreaviso = Mejor sueldo × 1 mes (hasta 5 años) o × 2 meses (más de 5)\nIntegración = Sueldo ÷ días del mes × días que faltan para fin de mes\nVacaciones = Días correspondientes × (días trabajados ÷ 365) × Sueldo ÷ 25\nSAC = Sueldo ÷ 2 × (días del semestre ÷ 180) + 1/12 de preaviso, integración y vacaciones",
+      "variables": [
+        "Mejor sueldo = mejor remuneración mensual, normal y habitual, del último año",
+        "Preaviso e integración se pagan solo si el empleador no otorgó el preaviso",
+        "Esta herramienta no contempla topes del art. 245, período de prueba ni convenios con reglas propias"
+      ]
+    },
+    "ejemplo": [
+      "Un trabajador con 4 años y 7 meses de antigüedad y una mejor remuneración de $ 1.800.000 es despedido el día 12 de un mes de 30 días, sin preaviso. Se computan 5 años de indemnización (la fracción de 7 meses supera los 3), es decir $ 9.000.000.",
+      "A eso se suma el preaviso y la integración ($ 2.880.000), las vacaciones no gozadas ($ 450.148) y el SAC ($ 637.512). La liquidación final total estimada es de $ 13.687.660."
+    ],
+    "faq": [
+      {
+        "q": "¿La indemnización por despido tiene topes?",
+        "a": "Sí. El art. 245 establece que la base de cálculo no puede superar tres veces el promedio de las remuneraciones del convenio colectivo aplicable (tope indemnizatorio), y la indemnización no puede ser inferior a un mes de sueldo. Esta calculadora usa tu mejor remuneración sin aplicar el tope."
+      },
+      {
+        "q": "¿Cuándo corresponde pagar preaviso e integración?",
+        "a": "El preaviso se paga cuando el empleador despide sin avisar con la anticipación legal (1 mes hasta 5 años de antigüedad, 2 meses desde los 5 años). La integración del mes de despido corresponde solo si el despido ocurre antes del último día del mes y no hubo preaviso."
+      },
+      {
+        "q": "¿Es lo mismo que una renuncia?",
+        "a": "No. Si renunciás solo cobrás haberes pendientes, vacaciones y SAC proporcional; no corresponde indemnización por antigüedad ni preaviso a cargo del empleador. Esta calculadora aplica solo al despido sin causa y es una estimación orientativa, no reemplaza el asesoramiento de un abogado laboralista."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-aguinaldo-sac-argentina",
+      "calculadora-impuesto-ganancias-cuarta-categoria",
+      "calculadora-finiquito-mexico",
+      "inflacion-acumulada"
+    ]
+  },
+  {
+    "slug": "calculadora-impuesto-ganancias-cuarta-categoria",
+    "engine": "ganancias-cuarta-categoria",
+    "categoria": "Finanzas y Laboral Argentina",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Impuesto a las Ganancias Cuarta Categoría",
+    "titulo": "Impuesto a las Ganancias Cuarta Categoría 2026 | Calculadora",
+    "descripcion": "Estima la retención de Ganancias de tu sueldo en relación de dependencia: deducciones, cargas de familia y escala del art. 94 con detalle por tramo.",
+    "resumen": "Estima la retención mensual de Ganancias de un sueldo en relación de dependencia.",
+    "inputs": [
+      {
+        "id": "bruto",
+        "label": "Sueldo bruto mensual",
+        "min": 500000,
+        "max": 30000000,
+        "step": 50000,
+        "default": 8000000,
+        "fmt": "money"
+      },
+      {
+        "id": "hijos",
+        "label": "Hijos a cargo",
+        "min": 0,
+        "max": 8,
+        "step": 1,
+        "default": 1,
+        "fmt": "int",
+        "suffix": "hijos"
+      },
+      {
+        "id": "conyuge",
+        "label": "¿Cónyuge o conviviente a cargo?",
+        "min": 0,
+        "max": 1,
+        "step": 0.000001,
+        "default": 0,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 0,
+            "label": "No"
+          },
+          {
+            "value": 1,
+            "label": "Sí"
+          }
+        ]
+      },
+      {
+        "id": "actualizacion",
+        "label": "Actualización de escala y deducciones (semestres futuros)",
+        "min": 0,
+        "max": 100,
+        "step": 0.5,
+        "default": 0,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "La cuarta categoría del Impuesto a las Ganancias alcanza a los sueldos en relación de dependencia, jubilaciones y honorarios de ciertos cargos. Al sueldo bruto se le restan los aportes (17 %), la ganancia no imponible, la deducción especial y las cargas de familia (cónyuge e hijos). El resultado es la ganancia neta imponible.",
+      "Sobre esa ganancia neta se aplica la escala progresiva del art. 94, de nueve tramos con alícuotas del 5 % al 35 %. Cada alícuota se cobra solo sobre la porción del ingreso que cae en su tramo; por eso la retención crece de forma gradual.",
+      "La calculadora usa los importes de ARCA acumulados del semestre julio–diciembre 2026 y proyecta seis meses iguales. En la práctica la retención se ajusta mes a mes con el acumulado del año, por lo que el valor real puede variar. Para otros semestres podés cargar el porcentaje de actualización."
+    ],
+    "formula": {
+      "texto": "Ganancia neta = Bruto × 6 − Aportes (17 %) − (GNI + Deducción especial + Cónyuge + Hijos)\nImpuesto = Σ (porción de la ganancia en cada tramo × alícuota del tramo)\nRetención mensual = Impuesto del semestre ÷ 6",
+      "variables": [
+        "GNI = ganancia no imponible del semestre ($ 5.585.736,93 en jul–dic 2026)",
+        "Deducción especial para relación de dependencia = $ 19.550.079,27 por semestre",
+        "Cónyuge = $ 5.260.643,86 e hijo = $ 2.652.961,90 por semestre",
+        "Escala del art. 94: 5 %, 9 %, 12 %, 15 %, 19 %, 23 %, 27 %, 31 % y 35 %"
+      ]
+    },
+    "ejemplo": [
+      "Con un sueldo bruto de $ 8.000.000 y 1 hijo a cargo, la ganancia neta imponible del semestre es de $ 12.051.222 y la alícuota marginal llega al 19,00 %.",
+      "El impuesto del semestre es de $ 1.487.390: una retención mensual de $ 247.898 (3,10 % del bruto). Descontados aportes y retención, el sueldo queda en unos $ 6.392.102."
+    ],
+    "faq": [
+      {
+        "q": "¿Por qué mi recibo muestra una retención distinta?",
+        "a": "Porque ARCA exige calcular la retención sobre el acumulado del año y no mes a mes. Aguinaldos, horas extra, bonos o cambios en las deducciones modifican el cálculo, y el mes siguiente se reacomoda."
+      },
+      {
+        "q": "¿Quién está obligado a pagar Ganancias por su sueldo?",
+        "a": "Quienes superan el mínimo no imponible más las deducciones del año. Si tu ganancia neta imponible es cero, no hay retención. Los importes se actualizan cada semestre por IPC, por eso conviene verificar los valores vigentes en ARCA."
+      },
+      {
+        "q": "¿Qué otras deducciones puedo cargar?",
+        "a": "Además de cónyuge e hijos podés deducir, con tope, gastos como servicio doméstico, intereses hipotecarios, primas de seguros, gastos médicos, alquileres y donaciones, cargándolos en el SIRADIG. Esta calculadora solo incluye las deducciones personales."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-aguinaldo-sac-argentina",
+      "calculadora-liquidacion-final-despido-argentina",
+      "calculadora-salario-neto-espana-irpf",
+      "inflacion-acumulada"
+    ]
+  },
+  {
+    "slug": "simulador-plazo-fijo-uva",
+    "engine": "plazo-fijo-uva",
+    "categoria": "Finanzas y Laboral Argentina",
+    "appCategory": "FinanceApplication",
+    "nombre": "Simulador de Plazo Fijo UVA",
+    "titulo": "Simulador de Plazo Fijo UVA | Rendimiento vs Plazo Fijo Tradicional",
+    "descripcion": "Simula tu plazo fijo UVA ajustado por inflación (CER), calcula la ganancia final y compárala con un plazo fijo tradicional. Gráfico y tabla mensual.",
+    "resumen": "Simula cuánto rinde un plazo fijo UVA ajustado por inflación frente a uno tradicional.",
+    "inputs": [
+      {
+        "id": "monto",
+        "label": "Monto a invertir",
+        "min": 10000,
+        "max": 100000000,
+        "step": 10000,
+        "default": 1000000,
+        "fmt": "money"
+      },
+      {
+        "id": "dias",
+        "label": "Plazo (mínimo 90 días)",
+        "min": 90,
+        "max": 720,
+        "step": 30,
+        "default": 180,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "inflacion",
+        "label": "Inflación mensual esperada",
+        "min": 0,
+        "max": 30,
+        "step": 0.1,
+        "default": 2.5,
+        "fmt": "pct"
+      },
+      {
+        "id": "tasaUva",
+        "label": "Tasa real anual sobre el capital ajustado",
+        "min": 0,
+        "max": 10,
+        "step": 0.1,
+        "default": 1,
+        "fmt": "pct"
+      },
+      {
+        "id": "tnaTradicional",
+        "label": "TNA de un plazo fijo tradicional (comparación)",
+        "min": 0,
+        "max": 200,
+        "step": 0.5,
+        "default": 30,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "Un plazo fijo UVA convierte tu dinero en Unidades de Valor Adquisitivo, que se actualizan por el CER (Coeficiente de Estabilización de Referencia) y siguen la inflación. Al vencimiento recuperás el capital ajustado más una tasa real anual pequeña (generalmente alrededor del 1 %).",
+      "Como la inflación futura es incierta, el simulador te deja ingresar una inflación mensual esperada. Capitaliza esa inflación mes a mes sobre el capital y le suma el interés real del período sobre el capital ajustado.",
+      "Se compara con un plazo fijo tradicional a TNA fija (interés simple por días). Si la inflación real termina siendo mayor a la que equivale a esa TNA, gana el UVA; si es menor, gana el tradicional. El plazo mínimo del UVA es de 90 días."
+    ],
+    "formula": {
+      "texto": "Capital ajustado = Monto × (1 + inflación mensual)^(días ÷ 30)\nMonto final UVA = Capital ajustado × (1 + tasa real × días ÷ 365)\nMonto final tradicional = Monto × (1 + TNA × días ÷ 365)",
+      "variables": [
+        "Inflación mensual = variación esperada del CER, en tasa mensual",
+        "Tasa real = interés anual que paga el banco sobre el capital ajustado (suele rondar 1 %)",
+        "TNA = tasa nominal anual del plazo fijo tradicional"
+      ]
+    },
+    "ejemplo": [
+      "Invirtiendo $ 1.000.000 a 180 días con una inflación mensual esperada de 2,5 % y una tasa real del 1 %, el monto final del plazo fijo UVA es de $ 1.165.412: una ganancia de $ 165.412 (16,54 %).",
+      "Un plazo fijo tradicional al 30 % de TNA terminaría en $ 1.147.945. La diferencia a favor del UVA es de $ 17.467. La inflación acumulada supuesta del período es de 15,97 %."
+    ],
+    "faq": [
+      {
+        "q": "¿Cuál es el plazo mínimo de un plazo fijo UVA?",
+        "a": "El plazo mínimo es de 90 días. Muchas entidades permiten cancelarlo anticipadamente después de ese plazo, pero en ese caso el rendimiento se reduce y las condiciones dependen del banco."
+      },
+      {
+        "q": "¿El plazo fijo UVA le gana siempre a la inflación?",
+        "a": "El capital se ajusta por CER, que mide la inflación con un rezago de aproximadamente dos meses, y suma una tasa real baja. Por eso protege el poder adquisitivo, pero no garantiza una ganancia real importante, y frente a un plazo fijo tradicional puede rendir menos si la inflación baja."
+      },
+      {
+        "q": "¿Tributa impuestos el rendimiento?",
+        "a": "Para personas humanas los intereses de plazos fijos no están alcanzados por Ganancias en la mayoría de los casos, pero las condiciones fiscales cambian. Consultá con tu banco o contador antes de invertir."
+      }
+    ],
+    "relacionadas": [
+      "plazo-fijo-vs-dolar",
+      "conversor-tna-a-tea",
+      "inflacion-acumulada",
+      "interes-compuesto"
+    ]
+  },
+  {
+    "slug": "calculadora-alquileres-icl",
+    "engine": "alquiler-icl",
+    "categoria": "Finanzas y Laboral Argentina",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Alquileres con ICL",
+    "titulo": "Calculadora de Alquileres ICL | Ajuste y Proyección del Contrato",
+    "descripcion": "Calcula el ajuste de tu alquiler con el Índice para Contratos de Locación (ICL) del BCRA y proyecta cuánto pagarás en todo el contrato.",
+    "resumen": "Calcula el ajuste de tu alquiler por ICL y proyecta el costo total del contrato.",
+    "inputs": [
+      {
+        "id": "alquiler",
+        "label": "Alquiler mensual inicial",
+        "min": 50000,
+        "max": 5000000,
+        "step": 5000,
+        "default": 400000,
+        "fmt": "money"
+      },
+      {
+        "id": "iclInicial",
+        "label": "Valor del ICL al inicio del contrato",
+        "min": 1,
+        "max": 500,
+        "step": 0.01,
+        "default": 10,
+        "fmt": "num"
+      },
+      {
+        "id": "iclActual",
+        "label": "Valor actual del ICL (BCRA)",
+        "min": 1,
+        "max": 500,
+        "step": 0.01,
+        "default": 14,
+        "fmt": "num"
+      },
+      {
+        "id": "meses",
+        "label": "Duración del contrato",
+        "min": 12,
+        "max": 60,
+        "step": 12,
+        "default": 24,
+        "fmt": "int",
+        "suffix": "meses"
+      },
+      {
+        "id": "frecuencia",
+        "label": "Frecuencia de ajuste",
+        "min": 3,
+        "max": 12,
+        "step": 0.000001,
+        "default": 6,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 3,
+            "label": "Cada 3 meses"
+          },
+          {
+            "value": 4,
+            "label": "Cada 4 meses"
+          },
+          {
+            "value": 6,
+            "label": "Cada 6 meses"
+          },
+          {
+            "value": 12,
+            "label": "Cada 12 meses"
+          }
+        ]
+      },
+      {
+        "id": "variacionIcl",
+        "label": "Variación mensual esperada del ICL",
+        "min": 0,
+        "max": 15,
+        "step": 0.1,
+        "default": 2.5,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "El ICL (Índice para Contratos de Locación) lo publica el Banco Central y combina la variación de la inflación (IPC) con la de los salarios (RIPTE). Se usa en muchos contratos para actualizar el alquiler en cada período de ajuste.",
+      "El nuevo alquiler se obtiene multiplicando el alquiler inicial por el cociente entre el ICL del día de ajuste y el ICL del inicio del contrato (o del último ajuste). Ese valor lo consultás en la web del BCRA.",
+      "Desde el DNU 70/2023 la ley de alquileres fue derogada y las partes pactan libremente el índice, la duración y la frecuencia de ajuste; el ICL sigue siendo un criterio habitual. Para proyectar, la calculadora aplica una variación mensual esperada del índice y arma la tabla de períodos."
+    ],
+    "formula": {
+      "texto": "Alquiler actualizado = Alquiler inicial × (ICL actual ÷ ICL inicial)\nAlquiler del período k = Alquiler inicial × (1 + variación mensual)^(k × frecuencia)\nTotal del contrato = Σ (alquiler del período × meses del período)",
+      "variables": [
+        "ICL inicial = índice en la fecha de inicio o del último ajuste",
+        "ICL actual = índice en la fecha de ajuste (publicado por el BCRA)",
+        "Frecuencia = meses entre ajustes pactados en el contrato"
+      ]
+    },
+    "ejemplo": [
+      "Un alquiler de $ 400.000 con un ICL que pasó de 10 a 14 sube un 40,00 % y pasa a ser de $ 560.000: $ 160.000 más por mes.",
+      "Proyectando un contrato de 24 meses con ajustes cada 6 meses y una variación mensual del 2,5 %, el último período se pagaría $ 623.863 por mes y el total estimado del contrato es de $ 12.154.178, un promedio de $ 506.424 mensuales."
+    ],
+    "faq": [
+      {
+        "q": "¿Dónde consulto el valor del ICL?",
+        "a": "En el sitio del Banco Central de la República Argentina (BCRA), en la sección de series estadísticas e índices, donde se publica todos los días. Usá el valor del día de ajuste establecido en tu contrato."
+      },
+      {
+        "q": "¿Es obligatorio usar el ICL en mi contrato?",
+        "a": "No. Tras el DNU 70/2023 las partes pueden acordar libremente el índice (IPC, ICL, casa propia, porcentaje fijo, etc.) y la periodicidad. Lo que vale es lo que dice tu contrato firmado."
+      },
+      {
+        "q": "¿Por qué la proyección es solo una estimación?",
+        "a": "Porque el valor futuro del ICL depende de la inflación y de los salarios de los próximos meses. La tabla supone una variación mensual constante; ajustala según tus expectativas para ver distintos escenarios."
+      }
+    ],
+    "relacionadas": [
+      "inflacion-acumulada",
+      "calculadora-liquidacion-final-despido-argentina",
+      "simulador-plazo-fijo-uva",
+      "prestamo-sistema-frances"
+    ]
+  },
+  {
+    "slug": "calculadora-finiquito-mexico",
+    "engine": "finiquito-mexico",
+    "categoria": "Laboral y Finanzas México y España",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Finiquito México",
+    "titulo": "Calculadora de Finiquito México 2026 | Renuncia Voluntaria",
+    "descripcion": "Calcula tu finiquito en México por renuncia o fin de contrato: salario pendiente, aguinaldo proporcional, vacaciones y prima vacacional con desglose.",
+    "resumen": "Calcula tu finiquito: salario pendiente, aguinaldo, vacaciones y prima vacacional.",
+    "inputs": [
+      {
+        "id": "salario",
+        "label": "Salario mensual",
+        "min": 3000,
+        "max": 300000,
+        "step": 500,
+        "default": 15000,
+        "fmt": "money"
+      },
+      {
+        "id": "diasPendientes",
+        "label": "Días de salario pendientes de pago",
+        "min": 0,
+        "max": 31,
+        "step": 1,
+        "default": 10,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "anios",
+        "label": "Años completos de antigüedad",
+        "min": 0,
+        "max": 40,
+        "step": 1,
+        "default": 3,
+        "fmt": "int",
+        "suffix": "años"
+      },
+      {
+        "id": "diasAnio",
+        "label": "Días trabajados en el año calendario",
+        "min": 0,
+        "max": 365,
+        "step": 1,
+        "default": 150,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "diasDesdeAniv",
+        "label": "Días desde tu último aniversario laboral",
+        "min": 0,
+        "max": 365,
+        "step": 1,
+        "default": 120,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "vacTomadas",
+        "label": "Días de vacaciones ya disfrutados en ese lapso",
+        "min": 0,
+        "max": 30,
+        "step": 0.5,
+        "default": 0,
+        "fmt": "num",
+        "suffix": "días"
+      },
+      {
+        "id": "diasAguinaldo",
+        "label": "Días de aguinaldo que otorga tu empresa",
+        "min": 15,
+        "max": 60,
+        "step": 1,
+        "default": 15,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "primaVac",
+        "label": "Prima vacacional",
+        "min": 25,
+        "max": 100,
+        "step": 5,
+        "default": 25,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "El finiquito es el pago de las prestaciones que ya generaste cuando termina la relación laboral, sea por renuncia o por otra causa. Incluye el salario pendiente, el aguinaldo proporcional, las vacaciones no disfrutadas y la prima vacacional.",
+      "El aguinaldo se calcula con tu salario diario (salario mensual ÷ 30) por los días de aguinaldo (mínimo 15) proporcionales a los días trabajados del año. Las vacaciones siguen la tabla de la Ley Federal del Trabajo reformada en 2023: 12 días el primer año, 2 más por año hasta 20 y luego 22, 24 y así sucesivamente.",
+      "Las vacaciones se pagan en proporción a los días transcurridos desde tu último aniversario laboral, restando las que ya tomaste, y sobre ese monto se calcula la prima vacacional (mínimo 25 %). El resultado se muestra antes de ISR."
+    ],
+    "formula": {
+      "texto": "Salario diario = Salario mensual ÷ 30\nAguinaldo = Salario diario × Días de aguinaldo × (Días trabajados ÷ 365)\nVacaciones = Salario diario × (Días LFT × Días desde aniversario ÷ 365 − Días tomados)\nPrima vacacional = Vacaciones × Prima %",
+      "variables": [
+        "Días LFT = días de vacaciones del año de servicio en curso (12, 14, 16, 18, 20, 22…)",
+        "Prima vacacional = 25 % como mínimo legal",
+        "El finiquito no incluye indemnización ni prima de antigüedad por despido"
+      ]
+    },
+    "ejemplo": [
+      "Con un salario mensual de $ 15.000 ($ 500,00 diarios), 10 días pendientes de pago, 3 años de antigüedad y 150 días trabajados en el año, el aguinaldo proporcional es de $ 3.082.",
+      "Las vacaciones del año de servicio en curso son 18 días; proporcionales a 120 días suman 5,92 días. Con la prima vacacional, vacaciones y prima ascienden a $ 3.699 y el finiquito total antes de ISR es de $ 11.781."
+    ],
+    "faq": [
+      {
+        "q": "¿Cuál es la diferencia entre finiquito y liquidación?",
+        "a": "El finiquito paga lo ya devengado (salario, aguinaldo y vacaciones proporcionales). La liquidación por despido injustificado agrega la indemnización constitucional de 3 meses, 20 días por año de servicio y la prima de antigüedad de 12 días por año."
+      },
+      {
+        "q": "¿El finiquito paga ISR?",
+        "a": "Sí, las prestaciones gravadas se someten a retención de ISR; el aguinaldo tiene una exención de 30 UMA y la prima vacacional de 15 UMA. Esta calculadora muestra el monto bruto antes de impuestos."
+      },
+      {
+        "q": "¿Cuánto tiempo tiene la empresa para pagar el finiquito?",
+        "a": "La ley no fija un plazo específico, pero debe pagarse al terminar la relación laboral, por lo general al firmar la renuncia o el convenio de terminación. Si no lo hacen, puedes reclamar ante el Centro de Conciliación Laboral o los tribunales."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-aguinaldo-mexico",
+      "calculadora-liquidacion-final-despido-argentina",
+      "calculadora-aguinaldo-sac-argentina",
+      "calculadora-salario-neto-espana-irpf"
+    ]
+  },
+  {
+    "slug": "calculadora-aguinaldo-mexico",
+    "engine": "aguinaldo-mexico",
+    "categoria": "Laboral y Finanzas México y España",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Aguinaldo México",
+    "titulo": "Calculadora de Aguinaldo México 2026 | Exento, Gravado y ISR",
+    "descripcion": "Calcula tu aguinaldo en México: días trabajados, parte exenta de 30 UMA, parte gravada y estimación de ISR. Incluye gráfico de acumulación mensual.",
+    "resumen": "Calcula tu aguinaldo, la parte exenta de ISR y el neto estimado.",
+    "inputs": [
+      {
+        "id": "salario",
+        "label": "Salario mensual",
+        "min": 3000,
+        "max": 500000,
+        "step": 500,
+        "default": 15000,
+        "fmt": "money"
+      },
+      {
+        "id": "diasAguinaldo",
+        "label": "Días de aguinaldo",
+        "min": 15,
+        "max": 90,
+        "step": 1,
+        "default": 15,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "diasTrabajados",
+        "label": "Días trabajados en el año",
+        "min": 1,
+        "max": 365,
+        "step": 1,
+        "default": 365,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "uma",
+        "label": "Valor diario de la UMA",
+        "min": 100,
+        "max": 200,
+        "step": 0.01,
+        "default": 117.31,
+        "fmt": "money2"
+      },
+      {
+        "id": "tasaIsr",
+        "label": "Tasa de ISR marginal estimada",
+        "min": 0,
+        "max": 35,
+        "step": 1,
+        "default": 20,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "La Ley Federal del Trabajo obliga a pagar un aguinaldo anual de al menos 15 días de salario, antes del 20 de diciembre. Si no completaste el año, te corresponde la parte proporcional a los días trabajados.",
+      "Para el ISR, el aguinaldo está exento hasta 30 veces el valor diario de la UMA (Unidad de Medida y Actualización). La parte que excede esa cifra es ingreso gravado y se somete a retención.",
+      "La retención real se calcula con las tablas del SAT sobre el ingreso mensual, así que aquí aplicamos una tasa marginal estimada que puedes ajustar. Verifica el valor de la UMA vigente, que se actualiza cada año en febrero."
+    ],
+    "formula": {
+      "texto": "Aguinaldo = (Salario mensual ÷ 30) × Días de aguinaldo × (Días trabajados ÷ 365)\nExento = mínimo entre Aguinaldo y 30 × UMA\nGravado = Aguinaldo − Exento\nISR estimado = Gravado × tasa marginal",
+      "variables": [
+        "Días de aguinaldo = 15 como mínimo legal; muchas empresas otorgan 30 o más",
+        "UMA = valor diario publicado por el INEGI",
+        "La tasa de ISR es una estimación del tramo marginal, no la tarifa oficial del SAT"
+      ]
+    },
+    "ejemplo": [
+      "Con un salario de $ 30.000 mensuales ($ 1.000,00 diarios) y 30 días de aguinaldo trabajando todo el año, el aguinaldo bruto es de $ 30.000.",
+      "La parte exenta es de $ 3.519 (30 UMA a $ 117,31) y la gravada de $ 26.481. Con una tasa marginal estimada del 20 %, el ISR sería de $ 5.296 y el aguinaldo neto de $ 24.704."
+    ],
+    "faq": [
+      {
+        "q": "¿Cuántos días de aguinaldo me tocan como mínimo?",
+        "a": "Quince días de salario por año completo trabajado. Si trabajaste menos de un año, se paga la parte proporcional. Tu contrato o las políticas de la empresa pueden mejorar ese mínimo."
+      },
+      {
+        "q": "¿Cuándo se paga el aguinaldo?",
+        "a": "Debe pagarse a más tardar el 20 de diciembre. Muchas empresas lo depositan en la primera quincena de diciembre. Si no se paga a tiempo, puedes reclamarlo ante la autoridad laboral."
+      },
+      {
+        "q": "¿Qué es la UMA y por qué importa?",
+        "a": "Es la unidad de referencia que usa el gobierno para topes y exenciones. El aguinaldo está exento hasta 30 UMA, así que mientras más alta sea la UMA, mayor parte de tu aguinaldo queda libre de ISR."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-finiquito-mexico",
+      "calculadora-aguinaldo-sac-argentina",
+      "calculadora-salario-neto-espana-irpf",
+      "interes-compuesto"
+    ]
+  },
+  {
+    "slug": "calculadora-salario-neto-espana-irpf",
+    "engine": "salario-neto-espana",
+    "categoria": "Laboral y Finanzas México y España",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Salario Neto España con IRPF",
+    "titulo": "Calculadora de Salario Neto España 2026 | IRPF y Seguridad Social",
+    "descripcion": "Calcula tu sueldo neto en España desde el bruto anual: IRPF por tramos, Seguridad Social, hijos a cargo y número de pagas. Con gráfico y desglose.",
+    "resumen": "Pasa de salario bruto a neto en España con IRPF y Seguridad Social.",
+    "inputs": [
+      {
+        "id": "bruto",
+        "label": "Salario bruto anual",
+        "min": 12000,
+        "max": 200000,
+        "step": 500,
+        "default": 30000,
+        "fmt": "eur"
+      },
+      {
+        "id": "pagas",
+        "label": "Número de pagas",
+        "min": 12,
+        "max": 14,
+        "step": 0.000001,
+        "default": 14,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 12,
+            "label": "12 pagas (prorrateadas)"
+          },
+          {
+            "value": 14,
+            "label": "14 pagas"
+          }
+        ]
+      },
+      {
+        "id": "hijos",
+        "label": "Hijos a cargo",
+        "min": 0,
+        "max": 5,
+        "step": 1,
+        "default": 0,
+        "fmt": "int",
+        "suffix": "hijos"
+      },
+      {
+        "id": "ajuste",
+        "label": "Ajuste de tu comunidad autónoma (puntos por tramo)",
+        "min": -5,
+        "max": 5,
+        "step": 0.5,
+        "default": 0,
+        "fmt": "num",
+        "suffix": "puntos"
+      }
+    ],
+    "comoFunciona": [
+      "Del salario bruto anual se descuenta primero la cotización a la Seguridad Social del trabajador: 6,50 % en 2026 (4,70 % contingencias comunes, 1,55 % desempleo, 0,10 % formación y 0,15 % MEI), con una base máxima de 5.101,20 € al mes.",
+      "Después se calcula el IRPF: al rendimiento neto del trabajo se le restan 2.000 € de otros gastos y la reducción por rendimientos del trabajo (para sueldos bajos). Sobre la base resultante se aplica la escala progresiva (estatal + autonómica) y se resta la cuota correspondiente al mínimo personal y familiar (5.550 € más el de los hijos).",
+      "La escala usada es la combinada estándar con tipos del 19 % al 47 %. Cada comunidad autónoma fija la suya, por eso hay un ajuste en puntos porcentuales para acercar el cálculo a tu región. El neto se divide por 12 o 14 pagas."
+    ],
+    "formula": {
+      "texto": "SS = Bruto × 6,50 % (hasta la base máxima)\nRendimiento neto = Bruto − SS − 2.000 €\nBase liquidable = Rendimiento neto − Reducción por trabajo\nIRPF = Escala(Base liquidable) − Escala(Mínimo personal y familiar)\nNeto = Bruto − SS − IRPF",
+      "variables": [
+        "Mínimo personal = 5.550 €; hijos: 2.400 €, 2.700 €, 4.000 € y 4.500 € por cada uno",
+        "Escala combinada: 19 %, 24 %, 30 %, 37 %, 45 % y 47 % (hasta 12.450, 20.200, 35.200, 60.000 y 300.000 €)",
+        "Es una estimación: la retención real depende de tu situación personal y de tu comunidad"
+      ]
+    },
+    "ejemplo": [
+      "Con un salario bruto de 30.000 € al año, 14 pagas y sin hijos, la Seguridad Social es de 1.950 € al año y el IRPF estimado de 4.926 € (un tipo efectivo del 16,42 %).",
+      "El salario neto anual es de 23.124 €, es decir 1.651,71 € en cada una de las 14 pagas. En total se retiene un 22,92 % del bruto."
+    ],
+    "faq": [
+      {
+        "q": "¿Por qué mi nómina tiene una retención distinta?",
+        "a": "La retención de IRPF que aplica tu empresa se calcula con el procedimiento general de la Agencia Tributaria usando tu situación personal (hijos, discapacidad, hipoteca, etc.) y puede diferir del IRPF final de la declaración de la renta."
+      },
+      {
+        "q": "¿Cuántas pagas es mejor: 12 o 14?",
+        "a": "El neto anual es el mismo; solo cambia cómo se reparte. Con 14 pagas cobras más cada mes normal y dos pagas extra; con 12 pagas el neto mensual es menor pero estable. Elige lo que dice tu contrato."
+      },
+      {
+        "q": "¿Se tiene en cuenta mi comunidad autónoma?",
+        "a": "Solo de forma aproximada mediante el ajuste en puntos porcentuales. Cada comunidad aprueba su propia escala autonómica. Consulta los tramos de tu región y ajusta el valor si quieres más precisión."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-cuota-autonomos-espana",
+      "hipoteca-tipo-fijo-vs-variable",
+      "calculadora-impuesto-ganancias-cuarta-categoria",
+      "inflacion-acumulada"
+    ]
+  },
+  {
+    "slug": "calculadora-cuota-autonomos-espana",
+    "engine": "cuota-autonomos",
+    "categoria": "Laboral y Finanzas México y España",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Cuota de Autónomos España",
+    "titulo": "Calculadora de Cuota de Autónomos 2026 | Tramos por Ingresos Reales",
+    "descripcion": "Calcula tu cuota mensual de autónomos en España según tus ingresos reales: tramo, base de cotización y tabla completa de los 15 tramos de 2026.",
+    "resumen": "Calcula tu cuota de autónomos por tramos de ingresos reales en España.",
+    "inputs": [
+      {
+        "id": "ingresos",
+        "label": "Ingresos mensuales (facturación)",
+        "min": 0,
+        "max": 15000,
+        "step": 50,
+        "default": 3000,
+        "fmt": "eur"
+      },
+      {
+        "id": "gastos",
+        "label": "Gastos deducibles mensuales (sin la cuota)",
+        "min": 0,
+        "max": 15000,
+        "step": 50,
+        "default": 700,
+        "fmt": "eur"
+      },
+      {
+        "id": "basePct",
+        "label": "Base de cotización elegida dentro de tu tramo (0 % = mínima, 100 % = máxima)",
+        "min": 0,
+        "max": 100,
+        "step": 5,
+        "default": 0,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "Desde 2023 los autónomos cotizan según sus rendimientos netos reales, divididos en 15 tramos. Se calcula restando los gastos deducibles a los ingresos y aplicando una reducción del 7 % por gastos de difícil justificación. El resultado mensual determina tu tramo.",
+      "Cada tramo tiene una base de cotización mínima y máxima. Puedes elegir cualquier base dentro de tu tramo (por encima de la mínima mejora tus futuras prestaciones). La cuota es la base multiplicada por el tipo total del 31,5 %, que incluye contingencias comunes, profesionales, cese de actividad, formación y MEI.",
+      "La tabla muestra los 15 tramos con sus bases y cuotas, y el gráfico compara la cuota mínima y máxima de cada uno. La Seguridad Social regulariza la cuota cuando se conocen los rendimientos reales del año."
+    ],
+    "formula": {
+      "texto": "Rendimiento neto computable = (Ingresos − Gastos) × 0,93\nBase = Base mínima del tramo + (Base máxima − Base mínima) × % elegido\nCuota mensual = Base × 31,5 %",
+      "variables": [
+        "Tipo total 31,5 % = 28,3 % comunes + 1,3 % profesionales + 0,9 % MEI + 0,9 % cese + 0,1 % formación",
+        "Bases y tramos según la Orden PJC/297/2026",
+        "La tarifa plana de 80 € para nuevos autónomos no está incluida"
+      ]
+    },
+    "ejemplo": [
+      "Con ingresos de 3.000 € al mes y gastos de 700 €, el rendimiento neto computable (tras el 7 %) es de 2.139,00 €. Eso te sitúa en el tramo 9.",
+      "Cotizando por la base mínima de 1.274,51 €, la cuota mensual es de 401,47 € (4.818 € al año), un 18,77 % del rendimiento neto."
+    ],
+    "faq": [
+      {
+        "q": "¿Qué es la tarifa plana de autónomos?",
+        "a": "Es una cuota reducida de 80 euros al mes durante los primeros 12 meses para quienes se dan de alta por primera vez (o llevan 2 años sin ser autónomos). Puede ampliarse un año más si tus ingresos son bajos. Esta calculadora no la incluye."
+      },
+      {
+        "q": "¿Qué pasa si mis ingresos reales difieren de lo que calculé?",
+        "a": "La Seguridad Social regulariza al terminar el ejercicio, con los datos de Hacienda: si cotizaste de menos pagas la diferencia, y si cotizaste de más te devuelven el exceso. Por eso puedes cambiar de base hasta seis veces al año."
+      },
+      {
+        "q": "¿Conviene cotizar por una base más alta?",
+        "a": "Una base mayor aumenta la cuota hoy pero mejora futuras prestaciones como jubilación, incapacidad temporal y paro por cese de actividad. Evalúa cuánto te compensa según tu edad y tu situación."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-salario-neto-espana-irpf",
+      "hipoteca-tipo-fijo-vs-variable",
+      "retorno-de-inversion-roi",
+      "interes-compuesto"
+    ]
+  },
+  {
+    "slug": "hipoteca-tipo-fijo-vs-variable",
+    "engine": "hipoteca-fijo-vs-variable",
+    "categoria": "Laboral y Finanzas México y España",
+    "appCategory": "FinanceApplication",
+    "nombre": "Comparador de Hipoteca Tipo Fijo vs Variable",
+    "titulo": "Hipoteca Tipo Fijo vs Variable | Comparador de Cuotas e Intereses",
+    "descripcion": "Compara una hipoteca a tipo fijo con una variable (Euríbor + diferencial): cuotas, intereses totales y cuál sale más barata según la evolución del Euríbor.",
+    "resumen": "Compara cuota e intereses totales de una hipoteca fija y una variable.",
+    "inputs": [
+      {
+        "id": "capital",
+        "label": "Capital de la hipoteca",
+        "min": 20000,
+        "max": 1000000,
+        "step": 5000,
+        "default": 200000,
+        "fmt": "eur"
+      },
+      {
+        "id": "anios",
+        "label": "Plazo",
+        "min": 5,
+        "max": 40,
+        "step": 1,
+        "default": 25,
+        "fmt": "int",
+        "suffix": "años"
+      },
+      {
+        "id": "tipoFijo",
+        "label": "Tipo de interés fijo (TIN)",
+        "min": 0,
+        "max": 8,
+        "step": 0.05,
+        "default": 2.9,
+        "fmt": "pct"
+      },
+      {
+        "id": "euribor",
+        "label": "Euríbor actual a 12 meses",
+        "min": 0,
+        "max": 6,
+        "step": 0.05,
+        "default": 2.3,
+        "fmt": "pct"
+      },
+      {
+        "id": "diferencial",
+        "label": "Diferencial del variable",
+        "min": 0,
+        "max": 3,
+        "step": 0.05,
+        "default": 0.7,
+        "fmt": "pct"
+      },
+      {
+        "id": "variacion",
+        "label": "Variación anual esperada del Euríbor",
+        "min": -1,
+        "max": 1,
+        "step": 0.05,
+        "default": 0,
+        "fmt": "num",
+        "suffix": "puntos/año"
+      }
+    ],
+    "comoFunciona": [
+      "En una hipoteca a tipo fijo pagas el mismo interés durante toda la vida del préstamo, por lo que la cuota no cambia. En una variable el interés es el Euríbor más un diferencial y se revisa cada cierto tiempo (aquí, una vez al año), de modo que la cuota sube o baja con el mercado.",
+      "El comparador calcula las dos opciones con el sistema francés: la cuota fija se mantiene y, en la variable, se recalcula cada año sobre el capital pendiente y los meses que quedan con el nuevo tipo. Tú indicas cuánto crees que variará el Euríbor cada año.",
+      "La tabla acumula los intereses de cada opción año a año y el gráfico los compara. Si el Euríbor sube, la variable tiende a salir más cara; si baja o se mantiene, puede ser más barata. Prueba escenarios para medir el riesgo."
+    ],
+    "formula": {
+      "texto": "Cuota = Capital × i ÷ (1 − (1 + i)^−n)\nTipo variable del año k = Euríbor + variación × (k − 1) + Diferencial\nInterés mensual = Saldo × tipo ÷ 12",
+      "variables": [
+        "i = tipo de interés mensual (TIN ÷ 12)",
+        "n = meses que quedan de préstamo (en la variable se recalcula cada año)",
+        "No incluye comisiones, seguros vinculados ni bonificaciones"
+      ]
+    },
+    "ejemplo": [
+      "Para una hipoteca de 200.000 € a 25 años, con tipo fijo del 2,9 % y un variable de Euríbor 2,3 % + 0,7 % que sube 0,1 puntos al año, la cuota fija es de 938,05 € y la variable del primer año de 948,42 €.",
+      "A lo largo del préstamo pagarías 81.416 € de intereses a tipo fijo frente a 110.929 € a tipo variable. La opción más barata en este escenario es tipo fijo, con una diferencia de 29.513 €."
+    ],
+    "faq": [
+      {
+        "q": "¿Qué es mejor, hipoteca fija o variable?",
+        "a": "Depende de tu tolerancia al riesgo y de la evolución del Euríbor. La fija da seguridad total en la cuota; la variable suele arrancar más barata pero puede encarecerse si suben los tipos. No hay una opción mejor para todos."
+      },
+      {
+        "q": "¿Cada cuánto se revisa una hipoteca variable?",
+        "a": "Normalmente cada 6 o 12 meses, según el contrato. Este comparador supone una revisión anual para simplificar el cálculo."
+      },
+      {
+        "q": "¿Existen las hipotecas mixtas?",
+        "a": "Sí, combinan un periodo inicial a tipo fijo (de 3 a 10 años) y luego pasan a variable. Puedes aproximarlas comparando por tramos: el fijo para los primeros años y el escenario variable para el resto."
+      }
+    ],
+    "relacionadas": [
+      "prestamo-sistema-frances",
+      "calculadora-salario-neto-espana-irpf",
+      "conversor-tna-a-tea",
+      "interes-compuesto"
+    ]
+  },
+  {
+    "slug": "calculadora-calorias-diarias-tdee-macros",
+    "engine": "tdee-macros",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "HealthApplication",
+    "nombre": "Calculadora de Calorías Diarias TDEE y Macros",
+    "titulo": "Calculadora de Calorías TDEE y Macros | Proteínas, Grasas y Carbos",
+    "descripcion": "Calcula tu gasto calórico diario (TDEE), tus calorías objetivo para bajar, mantener o subir de peso y la distribución de proteínas, grasas y carbohidratos.",
+    "resumen": "Calcula tu TDEE, calorías objetivo y macronutrientes diarios.",
+    "inputs": [
+      {
+        "id": "sexo",
+        "label": "Sexo",
+        "min": 0,
+        "max": 1,
+        "step": 0.000001,
+        "default": 1,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 1,
+            "label": "Hombre"
+          },
+          {
+            "value": 0,
+            "label": "Mujer"
+          }
+        ]
+      },
+      {
+        "id": "edad",
+        "label": "Edad",
+        "min": 15,
+        "max": 90,
+        "step": 1,
+        "default": 30,
+        "fmt": "int",
+        "suffix": "años"
+      },
+      {
+        "id": "peso",
+        "label": "Peso",
+        "min": 35,
+        "max": 200,
+        "step": 0.5,
+        "default": 75,
+        "fmt": "num",
+        "suffix": "kg"
+      },
+      {
+        "id": "altura",
+        "label": "Altura",
+        "min": 130,
+        "max": 220,
+        "step": 1,
+        "default": 175,
+        "fmt": "int",
+        "suffix": "cm"
+      },
+      {
+        "id": "actividad",
+        "label": "Nivel de actividad",
+        "min": 1.2,
+        "max": 1.9,
+        "step": 0.000001,
+        "default": 1.55,
+        "fmt": "num",
+        "options": [
+          {
+            "value": 1.2,
+            "label": "Sedentario (poco o nada de ejercicio)"
+          },
+          {
+            "value": 1.375,
+            "label": "Ligero (1–3 días por semana)"
+          },
+          {
+            "value": 1.55,
+            "label": "Moderado (3–5 días por semana)"
+          },
+          {
+            "value": 1.725,
+            "label": "Intenso (6–7 días por semana)"
+          },
+          {
+            "value": 1.9,
+            "label": "Muy intenso (doble sesión o trabajo físico)"
+          }
+        ]
+      },
+      {
+        "id": "objetivo",
+        "label": "Objetivo",
+        "min": -20,
+        "max": 10,
+        "step": 0.000001,
+        "default": 0,
+        "fmt": "int",
+        "options": [
+          {
+            "value": -20,
+            "label": "Perder grasa (−20 %)"
+          },
+          {
+            "value": -10,
+            "label": "Déficit suave (−10 %)"
+          },
+          {
+            "value": 0,
+            "label": "Mantener el peso"
+          },
+          {
+            "value": 10,
+            "label": "Ganar músculo (+10 %)"
+          }
+        ]
+      },
+      {
+        "id": "proteina",
+        "label": "Proteína por kg de peso",
+        "min": 1,
+        "max": 3,
+        "step": 0.1,
+        "default": 1.8,
+        "fmt": "num",
+        "suffix": "g/kg"
+      },
+      {
+        "id": "grasaPct",
+        "label": "Grasas (% de las calorías)",
+        "min": 15,
+        "max": 45,
+        "step": 1,
+        "default": 25,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "Primero se estima tu metabolismo basal (TMB), las calorías que quema tu cuerpo en reposo, con la ecuación de Mifflin-St Jeor. Luego se multiplica por un factor de actividad (de 1,2 a 1,9) para obtener el gasto energético total diario, o TDEE.",
+      "Para el objetivo se ajusta el TDEE: un déficit del 10 % al 20 % favorece perder grasa, mantener implica comer tu TDEE y un superávit de alrededor del 10 % favorece ganar masa muscular.",
+      "Los macros se reparten así: proteínas según los gramos por kilo que elijas (4 kcal/g), grasas como porcentaje de las calorías (9 kcal/g) y el resto en carbohidratos (4 kcal/g). La tabla y el gráfico muestran el aporte calórico de cada uno."
+    ],
+    "formula": {
+      "texto": "TMB = 10 × peso + 6,25 × altura − 5 × edad + 5 (hombres) o − 161 (mujeres)\nTDEE = TMB × factor de actividad\nCalorías objetivo = TDEE × (1 + ajuste %)\nCarbohidratos (g) = (Calorías − Proteínas × 4 − Grasas × 9) ÷ 4",
+      "variables": [
+        "Peso en kg, altura en cm, edad en años",
+        "Factor de actividad: 1,2 · 1,375 · 1,55 · 1,725 · 1,9",
+        "Proteínas 4 kcal/g · Carbohidratos 4 kcal/g · Grasas 9 kcal/g"
+      ]
+    },
+    "ejemplo": [
+      "Un hombre de 30 años, 75 kg y 175 cm, con actividad moderada, tiene un metabolismo basal de 1.699 kcal y un TDEE de 2.633 kcal.",
+      "Con un déficit suave del 10 %, sus calorías objetivo son 2.370 kcal, repartidas en 135 g de proteínas, 66 g de grasas y 309 g de carbohidratos al día."
+    ],
+    "faq": [
+      {
+        "q": "¿Qué precisión tiene la fórmula de Mifflin-St Jeor?",
+        "a": "Es una de las ecuaciones más validadas para estimar el metabolismo basal, pero sigue siendo una estimación: el valor real varía por masa muscular, genética y otros factores. Úsala como punto de partida y ajústala según tu progreso."
+      },
+      {
+        "q": "¿Cuánta proteína necesito?",
+        "a": "Para personas activas se suele recomendar entre 1,6 y 2,2 g por kilo de peso corporal, sobre todo si buscas conservar o ganar músculo. La proporción exacta depende de tu objetivo y de la indicación de un nutricionista."
+      },
+      {
+        "q": "¿Con qué frecuencia debo recalcularlo?",
+        "a": "Conviene recalcular cada 4 a 6 semanas o cuando cambie tu peso en más de 3 a 4 kg, porque el gasto calórico cambia con el peso y con el nivel de actividad."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-imc-indice-masa-corporal",
+      "calculadora-consumo-electrico-kwh-costo",
+      "calculadora-edad-exacta-en-dias",
+      "calculadora-regla-de-tres-simple-y-compuesta"
+    ]
+  },
+  {
+    "slug": "calculadora-imc-indice-masa-corporal",
+    "engine": "imc",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "HealthApplication",
+    "nombre": "Calculadora de Índice de Masa Corporal (IMC)",
+    "titulo": "Calculadora de IMC | Índice de Masa Corporal y Peso Saludable",
+    "descripcion": "Calcula tu IMC con peso y altura, conoce tu categoría según la OMS y tu rango de peso saludable. Con tabla de clasificación y gráfico por umbrales.",
+    "resumen": "Calcula tu IMC, tu categoría según la OMS y tu rango de peso saludable.",
+    "inputs": [
+      {
+        "id": "peso",
+        "label": "Peso",
+        "min": 30,
+        "max": 250,
+        "step": 0.5,
+        "default": 70,
+        "fmt": "num",
+        "suffix": "kg"
+      },
+      {
+        "id": "altura",
+        "label": "Altura",
+        "min": 120,
+        "max": 220,
+        "step": 1,
+        "default": 170,
+        "fmt": "int",
+        "suffix": "cm"
+      }
+    ],
+    "comoFunciona": [
+      "El Índice de Masa Corporal relaciona tu peso con tu altura para estimar si estás en un rango de peso saludable. Se obtiene dividiendo el peso en kilogramos por la altura en metros elevada al cuadrado.",
+      "La Organización Mundial de la Salud clasifica el resultado: menos de 18,5 es bajo peso, de 18,5 a 24,9 es peso normal, de 25 a 29,9 es sobrepeso y desde 30 es obesidad (grados I, II y III).",
+      "La calculadora también convierte esos umbrales en kilos para tu altura, de modo que veas qué peso corresponde a un IMC de 18,5 a 24,9 y cuánto te falta o te sobra respecto a ese rango."
+    ],
+    "formula": {
+      "texto": "IMC = Peso (kg) ÷ Altura (m)²\nPeso para un IMC dado = IMC × Altura (m)²",
+      "variables": [
+        "Peso en kilogramos",
+        "Altura en metros (la calculadora convierte desde centímetros)",
+        "Rango saludable de la OMS: IMC 18,5 a 24,9"
+      ]
+    },
+    "ejemplo": [
+      "Una persona de 82 kg y 172 cm tiene un IMC de 27,72: clasificación Sobrepeso.",
+      "Para su altura, el rango de peso saludable va de 54,73 kg a 73,66 kg, así que le sobran 8,34 kg para llegar al límite superior."
+    ],
+    "faq": [
+      {
+        "q": "¿El IMC sirve para todas las personas?",
+        "a": "Es una herramienta de cribado útil para adultos, pero no distingue masa muscular de grasa: un deportista con mucha musculatura puede tener un IMC alto sin exceso de grasa. En niños, adolescentes, embarazadas y adultos mayores se usan otros criterios."
+      },
+      {
+        "q": "¿Qué otras medidas complementan al IMC?",
+        "a": "El perímetro de cintura, el índice cintura-cadera y el porcentaje de grasa corporal dan más información sobre el riesgo para la salud. Un profesional puede interpretarlos junto con tus análisis."
+      },
+      {
+        "q": "¿Un IMC fuera del rango normal es siempre un problema?",
+        "a": "No necesariamente, pero conviene consultarlo con un profesional de la salud, quien evaluará tu historia clínica, tu composición corporal y tus hábitos antes de recomendar cambios."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-calorias-diarias-tdee-macros",
+      "calculadora-edad-exacta-en-dias",
+      "calculadora-proporcion-aurea-y-escalas",
+      "calculadora-regla-de-tres-simple-y-compuesta"
+    ]
+  },
+  {
+    "slug": "calculadora-consumo-electrico-kwh-costo",
+    "engine": "consumo-electrico",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "UtilitiesApplication",
+    "nombre": "Calculadora de Consumo Eléctrico en kWh y Costo Mensual",
+    "titulo": "Calculadora de Consumo Eléctrico kWh | Costo Mensual y Anual",
+    "descripcion": "Calcula cuántos kWh consume un artefacto y cuánto cuesta por día, mes y año según su potencia, horas de uso y precio del kWh. Incluye proyección anual.",
+    "resumen": "Calcula el consumo en kWh de un artefacto y su costo mensual y anual.",
+    "inputs": [
+      {
+        "id": "potencia",
+        "label": "Potencia del artefacto",
+        "min": 1,
+        "max": 10000,
+        "step": 5,
+        "default": 1500,
+        "fmt": "int",
+        "suffix": "W"
+      },
+      {
+        "id": "cantidad",
+        "label": "Cantidad de artefactos iguales",
+        "min": 1,
+        "max": 50,
+        "step": 1,
+        "default": 1,
+        "fmt": "int",
+        "suffix": "unid."
+      },
+      {
+        "id": "horas",
+        "label": "Horas de uso por día",
+        "min": 0.1,
+        "max": 24,
+        "step": 0.1,
+        "default": 4,
+        "fmt": "num",
+        "suffix": "h/día"
+      },
+      {
+        "id": "dias",
+        "label": "Días de uso por mes",
+        "min": 1,
+        "max": 31,
+        "step": 1,
+        "default": 30,
+        "fmt": "int",
+        "suffix": "días"
+      },
+      {
+        "id": "precio",
+        "label": "Precio del kWh (según tu factura)",
+        "min": 0,
+        "max": 1000,
+        "step": 0.1,
+        "default": 80,
+        "fmt": "money2"
+      },
+      {
+        "id": "aumento",
+        "label": "Aumento anual esperado de la tarifa",
+        "min": 0,
+        "max": 200,
+        "step": 1,
+        "default": 0,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "La energía eléctrica se mide en kilovatios-hora (kWh): la potencia del artefacto en kilovatios multiplicada por las horas que está encendido. Un aparato de 1.500 W (1,5 kW) usado durante una hora consume 1,5 kWh.",
+      "Multiplicando por las horas diarias y los días de uso obtienes el consumo mensual; con el precio del kWh de tu factura (con impuestos incluidos, si quieres el costo final) se obtiene el costo del mes.",
+      "Si esperas que la tarifa suba durante el año, indica el aumento anual y la calculadora lo distribuye mes a mes para proyectar el costo anual. La potencia suele figurar en la etiqueta del artefacto, en vatios (W)."
+    ],
+    "formula": {
+      "texto": "Consumo mensual (kWh) = Potencia (W) × Cantidad × Horas por día × Días ÷ 1000\nCosto mensual = Consumo mensual × Precio del kWh",
+      "variables": [
+        "Potencia en vatios según la etiqueta del equipo",
+        "Precio del kWh = costo por kilovatio-hora de tu factura",
+        "Equipos con compresor (heladera, aire) no consumen su potencia nominal todo el tiempo"
+      ]
+    },
+    "ejemplo": [
+      "Un aire acondicionado de 1.500 W encendido 4 horas por día durante 30 días consume 180 kWh al mes.",
+      "Con un kWh a $ 80,00, el costo del mes es de $ 14.400,00 ($ 480,00 por día y $ 120,00 por hora de uso), es decir $ 172.800 al año."
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo averiguo la potencia de un artefacto?",
+        "a": "Suele estar en una etiqueta en la parte trasera o inferior, expresada en vatios (W) o en amperios (A) y voltios (V). Si solo figuran A y V, la potencia es voltios por amperios."
+      },
+      {
+        "q": "¿Por qué mi factura es distinta a este cálculo?",
+        "a": "La factura incluye cargos fijos, impuestos, tarifas escalonadas y subsidios. Si quieres un costo más realista, usa un precio por kWh que ya incluya impuestos o divide el total de la factura por los kWh consumidos."
+      },
+      {
+        "q": "¿Qué artefactos consumen más?",
+        "a": "Los equipos que generan calor o frío, como aires acondicionados, estufas eléctricas, calefones, termotanques, hornos y secadoras, suelen ser los de mayor consumo. La iluminación LED y los cargadores consumen muy poco."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-porcentaje-descuento-e-iva",
+      "inflacion-acumulada",
+      "calculadora-tiempo-de-descarga-internet",
+      "calculadora-regla-de-tres-simple-y-compuesta"
+    ]
+  },
+  {
+    "slug": "calculadora-regla-de-tres-simple-y-compuesta",
+    "engine": "regla-de-tres",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "UtilitiesApplication",
+    "nombre": "Calculadora de Regla de Tres Simple y Compuesta",
+    "titulo": "Calculadora de Regla de Tres Simple y Compuesta | Paso a Paso",
+    "descripcion": "Resuelve reglas de tres simples (directa e inversa) y compuestas con el procedimiento paso a paso. Incluye gráfico de la relación entre las magnitudes.",
+    "resumen": "Resuelve reglas de tres simples y compuestas, directas e inversas, paso a paso.",
+    "inputs": [
+      {
+        "id": "tipo",
+        "label": "Tipo de regla de tres",
+        "min": 1,
+        "max": 5,
+        "step": 0.000001,
+        "default": 1,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 1,
+            "label": "Simple directa"
+          },
+          {
+            "value": 2,
+            "label": "Simple inversa"
+          },
+          {
+            "value": 3,
+            "label": "Compuesta directa-directa"
+          },
+          {
+            "value": 4,
+            "label": "Compuesta directa-inversa"
+          },
+          {
+            "value": 5,
+            "label": "Compuesta inversa-inversa"
+          }
+        ]
+      },
+      {
+        "id": "a",
+        "label": "Valor conocido de la 1.ª magnitud",
+        "min": 0.01,
+        "max": 10000,
+        "step": 0.01,
+        "default": 8,
+        "fmt": "num"
+      },
+      {
+        "id": "resultado",
+        "label": "Resultado conocido (lo que le corresponde)",
+        "min": 0.01,
+        "max": 100000,
+        "step": 0.01,
+        "default": 120,
+        "fmt": "num"
+      },
+      {
+        "id": "b",
+        "label": "Nuevo valor de la 1.ª magnitud",
+        "min": 0.01,
+        "max": 10000,
+        "step": 0.01,
+        "default": 20,
+        "fmt": "num"
+      },
+      {
+        "id": "a2",
+        "label": "Valor conocido de la 2.ª magnitud (solo compuesta)",
+        "min": 0.01,
+        "max": 10000,
+        "step": 0.01,
+        "default": 1,
+        "fmt": "num"
+      },
+      {
+        "id": "b2",
+        "label": "Nuevo valor de la 2.ª magnitud (solo compuesta)",
+        "min": 0.01,
+        "max": 10000,
+        "step": 0.01,
+        "default": 1,
+        "fmt": "num"
+      }
+    ],
+    "comoFunciona": [
+      "La regla de tres sirve para hallar un valor desconocido cuando dos magnitudes son proporcionales. Si son directas, al aumentar una aumenta la otra en la misma proporción (más kilos, más precio). Si son inversas, al aumentar una disminuye la otra (más obreros, menos días).",
+      "En la regla de tres compuesta intervienen tres o más magnitudes. El resultado conocido se multiplica por el factor de cada magnitud: directo (nuevo ÷ conocido) o inverso (conocido ÷ nuevo). En la calculadora, la 1.ª magnitud y la 2.ª se ingresan con su valor conocido y su nuevo valor.",
+      "La tabla muestra el procedimiento paso a paso y el gráfico traza cómo cambia el resultado al variar el valor de la 1.ª magnitud, manteniendo constante lo demás."
+    ],
+    "formula": {
+      "texto": "Directa: X = Resultado × (Nuevo ÷ Conocido)\nInversa: X = Resultado × (Conocido ÷ Nuevo)\nCompuesta: X = Resultado × Factor 1 × Factor 2",
+      "variables": [
+        "Factor directo = nuevo valor ÷ valor conocido",
+        "Factor inverso = valor conocido ÷ nuevo valor",
+        "Las magnitudes de la 2.ª pareja solo se usan en las reglas compuestas"
+      ]
+    },
+    "ejemplo": [
+      "Regla simple directa: si 8 kg cuestan 120, 20 kg cuestan 300 (factor 2,5).",
+      "Regla compuesta directa-inversa: si 5 obreros construyen 90 metros en 6 días, ¿en cuántos días construirán 160 metros 8 obreros? Los metros son directamente proporcionales a los días (1.ª magnitud: 90 → 160) y los obreros son inversamente proporcionales (2.ª magnitud: 5 → 8). El resultado es de 6,67 días (factor total 1,1111)."
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo sé si una regla de tres es directa o inversa?",
+        "a": "Pregúntate qué pasa con la segunda magnitud cuando la primera aumenta. Si también aumenta (por ejemplo, más litros, más costo), es directa. Si disminuye (más obreros, menos tiempo para terminar), es inversa."
+      },
+      {
+        "q": "¿Qué es una regla de tres compuesta?",
+        "a": "Es la que relaciona más de dos magnitudes, por ejemplo obreros, días y metros construidos. Se resuelve combinando los factores de cada magnitud con el resultado conocido, según sean directas o inversas respecto de la incógnita."
+      },
+      {
+        "q": "¿Se puede usar para porcentajes?",
+        "a": "Sí. Para calcular un porcentaje, toma el 100 % como valor conocido y el total como resultado conocido. Por ejemplo, si 100 % son 250, el 15 % es 250 × 15 ÷ 100 = 37,5."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-porcentaje-descuento-e-iva",
+      "calculadora-proporcion-aurea-y-escalas",
+      "conversor-tna-a-tea",
+      "calculadora-consumo-electrico-kwh-costo"
+    ]
+  },
+  {
+    "slug": "calculadora-porcentaje-descuento-e-iva",
+    "engine": "descuento-iva",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "UtilitiesApplication",
+    "nombre": "Calculadora de Porcentaje de Descuento e IVA",
+    "titulo": "Calculadora de Descuento e IVA | Agregar y Quitar IVA al Precio",
+    "descripcion": "Aplica un porcentaje de descuento y suma o desglosa el IVA de un precio: base imponible, IVA incluido, ahorro y precio final. Con detalle paso a paso.",
+    "resumen": "Calcula el precio final con descuento y desglosa o suma el IVA.",
+    "inputs": [
+      {
+        "id": "modo",
+        "label": "El precio que ingresás…",
+        "min": 1,
+        "max": 2,
+        "step": 0.000001,
+        "default": 2,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 1,
+            "label": "No incluye IVA (precio neto)"
+          },
+          {
+            "value": 2,
+            "label": "Ya incluye IVA (precio final)"
+          }
+        ]
+      },
+      {
+        "id": "precio",
+        "label": "Precio",
+        "min": 1,
+        "max": 10000000,
+        "step": 1,
+        "default": 12100,
+        "fmt": "money"
+      },
+      {
+        "id": "descuento",
+        "label": "Descuento",
+        "min": 0,
+        "max": 100,
+        "step": 0.5,
+        "default": 15,
+        "fmt": "pct"
+      },
+      {
+        "id": "iva",
+        "label": "IVA",
+        "min": 0,
+        "max": 30,
+        "step": 0.5,
+        "default": 21,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "Un descuento reduce el precio en un porcentaje: el nuevo precio es el original por (1 − descuento ÷ 100). El IVA, en cambio, se suma sobre el precio sin impuestos: el precio final es la base imponible por (1 + IVA ÷ 100).",
+      "Si tu precio ya incluye IVA y necesitas conocer la base imponible, divide entre (1 + IVA ÷ 100); la diferencia es el IVA contenido. La calculadora hace ambas operaciones y aplica el descuento sobre el precio tal como lo ingresas.",
+      "Las alícuotas habituales son 21 % en Argentina y España, y 16 % en México. En Argentina y España existen además tipos reducidos (por ejemplo 10,5 % o 10 %), que puedes cargar a mano."
+    ],
+    "formula": {
+      "texto": "Precio con descuento = Precio × (1 − Descuento ÷ 100)\nPrecio final = Base imponible × (1 + IVA ÷ 100)\nBase imponible = Precio con IVA ÷ (1 + IVA ÷ 100)\nIVA = Precio final − Base imponible",
+      "variables": [
+        "Descuento = porcentaje de rebaja sobre el precio ingresado",
+        "IVA = alícuota vigente de tu país o del producto",
+        "Base imponible = precio sin impuestos"
+      ]
+    },
+    "ejemplo": [
+      "Un producto de $ 12.100 con IVA incluido (21 %) y un descuento del 15 % cuesta $ 10.285,00 en total.",
+      "El descuento te ahorra $ 1.815,00 respecto del precio original de $ 12.100,00. Del precio final, $ 8.500,00 es base imponible y $ 1.785,00 es IVA."
+    ],
+    "faq": [
+      {
+        "q": "¿Cómo quito el IVA a un precio que ya lo incluye?",
+        "a": "Divide el precio final entre 1 más la alícuota en decimal. Por ejemplo, con IVA 21 %: precio ÷ 1,21. No se resta el 21 % del precio, porque el IVA se calculó sobre la base y no sobre el total."
+      },
+      {
+        "q": "¿El descuento se aplica antes o después del IVA?",
+        "a": "Matemáticamente da lo mismo si el porcentaje de descuento se aplica al precio con IVA o al precio sin IVA, porque ambos se multiplican. Lo que cambia es la base imponible que declaras al fisco."
+      },
+      {
+        "q": "¿Dos descuentos sucesivos suman sus porcentajes?",
+        "a": "No. Un 20 % y luego un 10 % equivalen a un 28 % total, no a un 30 %, porque el segundo descuento se aplica sobre el precio ya rebajado: 0,80 × 0,90 = 0,72."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-regla-de-tres-simple-y-compuesta",
+      "conversor-tna-a-tea",
+      "calculadora-consumo-electrico-kwh-costo",
+      "retorno-de-inversion-roi"
+    ]
+  },
+  {
+    "slug": "conversor-tna-a-tea",
+    "engine": "tna-a-tea",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "FinanceApplication",
+    "nombre": "Conversor de Tasas TNA a TEA",
+    "titulo": "Conversor de TNA a TEA | Tasa Nominal a Efectiva Anual y Mensual",
+    "descripcion": "Convierte la tasa nominal anual (TNA) en tasa efectiva anual (TEA) y mensual (TEM) según la capitalización. Compara todas las frecuencias en una tabla.",
+    "resumen": "Convierte una TNA en TEA, TEM y tasa diaria según la capitalización.",
+    "inputs": [
+      {
+        "id": "tna",
+        "label": "Tasa nominal anual (TNA)",
+        "min": 0,
+        "max": 300,
+        "step": 0.1,
+        "default": 40,
+        "fmt": "pct"
+      },
+      {
+        "id": "frecuencia",
+        "label": "Capitalización",
+        "min": 1,
+        "max": 365,
+        "step": 0.000001,
+        "default": 12,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 365,
+            "label": "Diaria (365)"
+          },
+          {
+            "value": 52,
+            "label": "Semanal (52)"
+          },
+          {
+            "value": 12,
+            "label": "Mensual (12)"
+          },
+          {
+            "value": 4,
+            "label": "Trimestral (4)"
+          },
+          {
+            "value": 2,
+            "label": "Semestral (2)"
+          },
+          {
+            "value": 1,
+            "label": "Anual (1)"
+          }
+        ]
+      }
+    ],
+    "comoFunciona": [
+      "La TNA (tasa nominal anual) es una tasa de referencia que no incluye el efecto de capitalizar los intereses. La TEA (tasa efectiva anual) sí lo incluye: indica cuánto crece realmente tu dinero en un año si los intereses se reinvierten.",
+      "Para convertirlas se divide la TNA entre la cantidad de capitalizaciones por año, se eleva (1 + tasa por período) a esa cantidad y se resta 1. Cuantas más capitalizaciones, mayor es la TEA para una misma TNA.",
+      "Con la TEA se obtienen tasas equivalentes de otros plazos, como la TEM mensual: (1 + TEA)^(1/12) − 1. La tabla compara la TEA que resulta de cada frecuencia, incluida la capitalización continua."
+    ],
+    "formula": {
+      "texto": "TEA = (1 + TNA ÷ n)^n − 1\nTEM = (1 + TEA)^(1/12) − 1\nTasa diaria equivalente = (1 + TEA)^(1/365) − 1",
+      "variables": [
+        "TNA = tasa nominal anual en decimal",
+        "n = cantidad de capitalizaciones por año (365, 12, 4…)",
+        "TEA = tasa efectiva anual; TEM = tasa efectiva mensual"
+      ]
+    },
+    "ejemplo": [
+      "Una TNA del 40 % con capitalización mensual (12 veces al año) equivale a una TEA de 48,21 %.",
+      "Eso es una tasa efectiva mensual de 3,33 %, una diferencia de 8,21 % entre TEA y TNA. En cada período de capitalización se aplica un 3,3333 %."
+    ],
+    "faq": [
+      {
+        "q": "¿Qué diferencia hay entre TNA y TEA?",
+        "a": "La TNA no considera la capitalización, y la TEA sí. Por eso, para comparar dos productos financieros (un préstamo o un plazo fijo) siempre conviene mirar la TEA: refleja el costo o rendimiento real anual."
+      },
+      {
+        "q": "¿Por qué la TEA es mayor que la TNA?",
+        "a": "Porque los intereses ganan intereses. Si se capitalizan varias veces al año, cada nuevo interés se calcula sobre un capital mayor, y el resultado anual supera a la tasa nominal."
+      },
+      {
+        "q": "¿Cómo paso de TEA a TNA?",
+        "a": "Se despeja la fórmula: TNA = n × ((1 + TEA)^(1/n) − 1). Por ejemplo, con una TEA del 48,2 % y capitalización mensual, la TNA es del 40 % aproximadamente."
+      }
+    ],
+    "relacionadas": [
+      "interes-compuesto",
+      "prestamo-sistema-frances",
+      "simulador-plazo-fijo-uva",
+      "calculadora-ahorro-programado-meta"
+    ]
+  },
+  {
+    "slug": "calculadora-ahorro-programado-meta",
+    "engine": "ahorro-meta",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "FinanceApplication",
+    "nombre": "Calculadora de Ahorro Programado para una Meta",
+    "titulo": "Calculadora de Ahorro Programado | Cuánto Ahorrar al Mes para tu Meta",
+    "descripcion": "Descubre cuánto debes ahorrar cada mes para alcanzar tu meta en el plazo que elijas, con intereses compuestos. Incluye gráfico y evolución del ahorro.",
+    "resumen": "Calcula cuánto ahorrar por mes para llegar a tu meta en un plazo determinado.",
+    "inputs": [
+      {
+        "id": "meta",
+        "label": "Meta de ahorro",
+        "min": 10000,
+        "max": 1000000000,
+        "step": 10000,
+        "default": 5000000,
+        "fmt": "money"
+      },
+      {
+        "id": "inicial",
+        "label": "Ahorro inicial",
+        "min": 0,
+        "max": 1000000000,
+        "step": 10000,
+        "default": 500000,
+        "fmt": "money"
+      },
+      {
+        "id": "tna",
+        "label": "Tasa anual que obtienes (TNA)",
+        "min": 0,
+        "max": 100,
+        "step": 0.5,
+        "default": 24,
+        "fmt": "pct"
+      },
+      {
+        "id": "meses",
+        "label": "Plazo para lograr la meta",
+        "min": 3,
+        "max": 360,
+        "step": 1,
+        "default": 36,
+        "fmt": "int",
+        "suffix": "meses"
+      }
+    ],
+    "comoFunciona": [
+      "Indicas cuánto quieres juntar, cuánto tienes ya ahorrado, en cuánto tiempo y qué tasa anual puedes obtener. La calculadora despeja el aporte mensual necesario para llegar justo a la meta.",
+      "El ahorro inicial crece con interés compuesto durante todo el plazo, lo que reduce lo que falta por aportar. Los aportes mensuales se suponen al final de cada mes y también generan intereses.",
+      "La tabla muestra año a año cuánto aportaste, cuánto ganaste en intereses y el saldo. El resumen compara con el ahorro sin intereses para que veas cuánto esfuerzo mensual ahorra la tasa."
+    ],
+    "formula": {
+      "texto": "Aporte = (Meta − Inicial × (1 + i)^n) × i ÷ ((1 + i)^n − 1)\nSin intereses: Aporte = (Meta − Inicial) ÷ n",
+      "variables": [
+        "i = tasa mensual = TNA ÷ 12 (en decimal)",
+        "n = cantidad de meses del plazo",
+        "Si el ahorro inicial ya cubre la meta con intereses, el aporte necesario es cero"
+      ]
+    },
+    "ejemplo": [
+      "Para juntar $ 5.000.000 en 36 meses, partiendo de $ 500.000 y con una TNA del 24 %, necesitas ahorrar $ 76.548 por mes.",
+      "En total aportarías $ 3.255.722 (incluye lo que ya tienes) y ganarías $ 1.744.278 de intereses. Sin intereses deberías ahorrar $ 125.000 por mes: la tasa te ahorra $ 48.452 mensuales."
+    ],
+    "faq": [
+      {
+        "q": "¿Qué tasa debo usar para mi cálculo?",
+        "a": "Usa una tasa conservadora y alcanzable, como la de un plazo fijo, un fondo de dinero o una cuenta remunerada. En contextos inflacionarios, recuerda que la meta puede necesitar actualizarse por inflación."
+      },
+      {
+        "q": "¿Qué pasa si no puedo ahorrar tanto cada mes?",
+        "a": "Puedes alargar el plazo, reducir la meta, aportar un monto inicial mayor o buscar una tasa mejor. Prueba distintas combinaciones con los controles deslizantes para ver qué escenario es realista."
+      },
+      {
+        "q": "¿Los aportes se hacen al principio o al final del mes?",
+        "a": "La calculadora supone aportes al final de cada mes. Si aportas al comienzo, ganarás un poco más de intereses y necesitarás un aporte algo menor."
+      }
+    ],
+    "relacionadas": [
+      "interes-compuesto",
+      "conversor-tna-a-tea",
+      "simulador-plazo-fijo-uva",
+      "inflacion-acumulada"
+    ]
+  },
+  {
+    "slug": "calculadora-edad-exacta-en-dias",
+    "engine": "edad-exacta",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "UtilitiesApplication",
+    "nombre": "Calculadora de Edad Exacta en Días",
+    "titulo": "Calculadora de Edad Exacta | Cuántos Días, Semanas y Horas Has Vivido",
+    "descripcion": "Calcula tu edad exacta en años, meses y días, y cuántos días, semanas, horas y minutos has vivido. Incluye tu próximo cumpleaños y los hitos de 10.000 días.",
+    "resumen": "Calcula tu edad exacta en años, meses y días, y los días totales vividos.",
+    "inputs": [
+      {
+        "id": "dia",
+        "label": "Día de nacimiento",
+        "min": 1,
+        "max": 31,
+        "step": 1,
+        "default": 15,
+        "fmt": "int"
+      },
+      {
+        "id": "mes",
+        "label": "Mes de nacimiento",
+        "min": 1,
+        "max": 12,
+        "step": 1,
+        "default": 6,
+        "fmt": "int"
+      },
+      {
+        "id": "anio",
+        "label": "Año de nacimiento",
+        "min": 1920,
+        "max": 2026,
+        "step": 1,
+        "default": 1990,
+        "fmt": "int"
+      }
+    ],
+    "comoFunciona": [
+      "Introduces tu fecha de nacimiento y la calculadora toma la fecha de hoy de tu dispositivo. La edad exacta en años, meses y días se obtiene restando fechas y ajustando los meses que no están completos.",
+      "Los días vividos son la diferencia total en días entre ambas fechas, contando años bisiestos. A partir de ellos se calculan las semanas (÷ 7), las horas (× 24) y los minutos (× 1.440).",
+      "También se calcula cuántos días faltan para tu próximo cumpleaños, qué día de la semana naciste y las fechas en que cumples hitos redondos como 10.000 o 20.000 días de vida."
+    ],
+    "formula": {
+      "texto": "Días vividos = Fecha de hoy − Fecha de nacimiento\nSemanas = Días ÷ 7\nHoras = Días × 24\nMinutos = Días × 1.440",
+      "variables": [
+        "Se cuentan los días calendario reales (incluye años bisiestos)",
+        "Edad exacta = años y meses completos más los días restantes",
+        "La fecha de hoy se toma del reloj de tu dispositivo"
+      ]
+    },
+    "ejemplo": [
+      "Una persona nacida el 15/6/1990, calculado al 11/12/2026, tiene 36 años, 5 meses y 26 días: son 13.328 días vividos, 1.904 semanas, 319.872 horas y 19.192.320 minutos.",
+      "Le faltan 186 días para su próximo cumpleaños y nació un viernes. Cumplió o cumplirá los 10.000 días de vida el 31/10/2017."
+    ],
+    "faq": [
+      {
+        "q": "¿Cuántos días tiene un año?",
+        "a": "Un año común tiene 365 días y uno bisiesto 366. Cada cuatro años febrero tiene 29 días, salvo en años múltiplos de 100 que no sean múltiplos de 400. Por eso el promedio es de 365,2425 días."
+      },
+      {
+        "q": "¿Cuándo cumplo 10.000 días de vida?",
+        "a": "A los 27 años, 4 meses y unos días de edad, aproximadamente. La tabla de hitos de la calculadora indica la fecha exacta según tu fecha de nacimiento."
+      },
+      {
+        "q": "¿Qué pasa si naci un 29 de febrero?",
+        "a": "La calculadora trata los años no bisiestos como si cumplieras el 28 de febrero. En los años bisiestos se usa el 29, de modo que los días vividos siguen siendo exactos."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-imc-indice-masa-corporal",
+      "calculadora-calorias-diarias-tdee-macros",
+      "calculadora-regla-de-tres-simple-y-compuesta",
+      "calculadora-proporcion-aurea-y-escalas"
+    ]
+  },
+  {
+    "slug": "calculadora-tiempo-de-descarga-internet",
+    "engine": "tiempo-descarga",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "UtilitiesApplication",
+    "nombre": "Calculadora de Tiempo de Descarga según Velocidad de Internet",
+    "titulo": "Calculadora de Tiempo de Descarga | Cuánto Tarda según tus Mbps",
+    "descripcion": "Calcula cuánto tarda en descargarse un archivo según su tamaño y tu velocidad de internet en Mbps. Compara juegos, películas y apps en una tabla.",
+    "resumen": "Calcula cuánto tarda una descarga según el tamaño y tu velocidad en Mbps.",
+    "inputs": [
+      {
+        "id": "tamano",
+        "label": "Tamaño del archivo",
+        "min": 0.1,
+        "max": 1000,
+        "step": 0.1,
+        "default": 50,
+        "fmt": "num"
+      },
+      {
+        "id": "unidad",
+        "label": "Unidad",
+        "min": 1,
+        "max": 1048576,
+        "step": 0.000001,
+        "default": 1024,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 1,
+            "label": "MB (megabytes)"
+          },
+          {
+            "value": 1024,
+            "label": "GB (gigabytes)"
+          },
+          {
+            "value": 1048576,
+            "label": "TB (terabytes)"
+          }
+        ]
+      },
+      {
+        "id": "velocidad",
+        "label": "Velocidad de tu conexión",
+        "min": 1,
+        "max": 10000,
+        "step": 1,
+        "default": 300,
+        "fmt": "int",
+        "suffix": "Mbps"
+      },
+      {
+        "id": "eficiencia",
+        "label": "Eficiencia real de la conexión",
+        "min": 50,
+        "max": 100,
+        "step": 1,
+        "default": 90,
+        "fmt": "pct"
+      }
+    ],
+    "comoFunciona": [
+      "Los proveedores de internet miden la velocidad en megabits por segundo (Mbps), pero los archivos se miden en megabytes (MB). Como un byte tiene 8 bits, 100 Mbps equivalen como máximo a 12,5 MB por segundo.",
+      "El tiempo de descarga es el tamaño del archivo en megabits dividido entre la velocidad real. Como casi nunca se alcanza la velocidad contratada (por el Wi-Fi, el protocolo y la carga del servidor), la calculadora aplica un porcentaje de eficiencia que puedes ajustar.",
+      "La tabla compara cuánto tardarías en bajar archivos típicos (una canción, una app, una película en HD o un videojuego) con tu velocidad, y el gráfico los pone en minutos."
+    ],
+    "formula": {
+      "texto": "Velocidad real (Mbps) = Velocidad contratada × Eficiencia\nTiempo (s) = Tamaño (MB) × 8 ÷ Velocidad real (Mbps)\nVelocidad en MB/s = Velocidad real ÷ 8",
+      "variables": [
+        "1 byte = 8 bits; 1 GB = 1.024 MB en esta calculadora",
+        "Eficiencia = porcentaje de la velocidad contratada que realmente obtienes",
+        "Mbps = megabits por segundo; MB/s = megabytes por segundo"
+      ]
+    },
+    "ejemplo": [
+      "Descargar un archivo de 50 GB con una conexión de 300 Mbps y una eficiencia del 90 % implica una velocidad real de 270 Mbps (33,75 MB/s).",
+      "El tiempo estimado de descarga es de 25 min 17 s (1.517,04 segundos)."
+    ],
+    "faq": [
+      {
+        "q": "¿Por qué mi descarga es más lenta que mis Mbps contratados?",
+        "a": "Influyen el Wi-Fi (distancia, interferencias), la congestión de la red, la velocidad del servidor de origen, los límites del dispositivo y la sobrecarga del protocolo. Probar con cable de red suele acercarse más a la velocidad contratada."
+      },
+      {
+        "q": "¿Cuál es la diferencia entre Mbps y MB/s?",
+        "a": "Mbps son megabits por segundo y MB/s megabytes por segundo. Como 1 byte son 8 bits, un valor en Mbps debe dividirse entre 8 para obtener MB/s. Los proveedores usan Mbps; los navegadores y los gestores de descarga muestran MB/s."
+      },
+      {
+        "q": "¿La velocidad de subida es distinta de la de descarga?",
+        "a": "Sí. En muchas conexiones residenciales la subida es menor que la bajada. Para calcular cuánto tarda en subirse un archivo, usa la velocidad de subida de tu plan en el campo de velocidad."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-consumo-electrico-kwh-costo",
+      "calculadora-regla-de-tres-simple-y-compuesta",
+      "calculadora-edad-exacta-en-dias",
+      "calculadora-proporcion-aurea-y-escalas"
+    ]
+  },
+  {
+    "slug": "calculadora-proporcion-aurea-y-escalas",
+    "engine": "proporcion-aurea",
+    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "appCategory": "UtilitiesApplication",
+    "nombre": "Calculadora de Proporción Áurea y Escalas",
+    "titulo": "Calculadora de Proporción Áurea (φ) | Número Áureo y Escala",
+    "descripcion": "Calcula la proporción áurea (1,618) a partir de cualquier medida: lado mayor, menor y total, con conversión a escala 1:N y tabla de divisiones áureas.",
+    "resumen": "Calcula las medidas de la proporción áurea y conviértelas a escala 1:N.",
+    "inputs": [
+      {
+        "id": "tipo",
+        "label": "La medida que conoces es…",
+        "min": 1,
+        "max": 3,
+        "step": 0.000001,
+        "default": 1,
+        "fmt": "int",
+        "options": [
+          {
+            "value": 1,
+            "label": "El lado mayor (a)"
+          },
+          {
+            "value": 2,
+            "label": "El lado menor (b)"
+          },
+          {
+            "value": 3,
+            "label": "La suma de ambos (a + b)"
+          }
+        ]
+      },
+      {
+        "id": "medida",
+        "label": "Medida conocida",
+        "min": 0.1,
+        "max": 100000,
+        "step": 0.1,
+        "default": 100,
+        "fmt": "num"
+      },
+      {
+        "id": "escala",
+        "label": "Escala 1:N (N = 1 para tamaño real)",
+        "min": 1,
+        "max": 1000,
+        "step": 1,
+        "default": 1,
+        "fmt": "int"
+      }
+    ],
+    "comoFunciona": [
+      "Dos longitudes están en proporción áurea cuando la mayor dividida entre la menor es igual a la suma de ambas dividida entre la mayor. Esa razón es el número áureo φ = (1 + √5) ÷ 2 ≈ 1,618.",
+      "Si conoces una de las medidas (el lado mayor, el menor o el total), las demás se obtienen multiplicando o dividiendo por φ. Es muy usada en diseño gráfico, arquitectura, fotografía y composición de interfaces.",
+      "La calculadora además convierte cada medida a una escala 1:N, útil para maquetas, planos o diseños, y muestra una tabla de divisiones áureas sucesivas, como las que forman la espiral áurea."
+    ],
+    "formula": {
+      "texto": "φ = (1 + √5) ÷ 2 ≈ 1,6180339887\nLado mayor a = b × φ  |  Lado menor b = a ÷ φ\nTotal = a + b = a × φ\nMedida a escala = Medida real ÷ N",
+      "variables": [
+        "a = lado mayor, b = lado menor, φ = número áureo",
+        "El total a + b guarda con a la misma razón φ",
+        "N = denominador de la escala 1:N"
+      ]
+    },
+    "ejemplo": [
+      "Si el lado mayor de un rectángulo áureo mide 100 cm, el lado menor mide 61,8034 cm y el total 161,8034 cm.",
+      "A escala 1:10, los lados miden 10 cm y 6,1803 cm. El área del rectángulo de lados a y a + b es de 16.180,34 cm²."
+    ],
+    "faq": [
+      {
+        "q": "¿Qué es la proporción áurea?",
+        "a": "Es la razón aproximada de 1 a 1,618 entre dos longitudes, tal que el todo es al segmento mayor como el mayor es al menor. También se llama número de oro, divina proporción o φ."
+      },
+      {
+        "q": "¿Dónde se usa en diseño y arquitectura?",
+        "a": "Se aplica para definir tamaños de tipografía, anchos de columnas, formatos de logotipos, composición de fotografías y proporciones de fachadas. Muchas veces se usa como guía estética, no como una regla estricta."
+      },
+      {
+        "q": "¿Qué relación tiene con la sucesión de Fibonacci?",
+        "a": "El cociente entre dos números consecutivos de Fibonacci (1, 1, 2, 3, 5, 8, 13…) se acerca cada vez más a φ. Por eso 8 ÷ 5 = 1,6 y 21 ÷ 13 ≈ 1,615 se aproximan al número áureo."
+      }
+    ],
+    "relacionadas": [
+      "calculadora-regla-de-tres-simple-y-compuesta",
+      "calculadora-imc-indice-masa-corporal",
+      "calculadora-tiempo-de-descarga-internet",
+      "calculadora-edad-exacta-en-dias"
     ]
   }
 ]

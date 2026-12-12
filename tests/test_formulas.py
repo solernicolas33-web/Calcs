@@ -56,7 +56,7 @@ def run_js(casos):
     try:
         out = subprocess.run(
             ["node", str(ROOT / "scripts" / "eval-engines.mjs"), ruta],
-            capture_output=True, text=True, check=True, cwd=ROOT,
+            capture_output=True, text=True, encoding="utf-8", check=True, cwd=ROOT,
         ).stdout
     finally:
         Path(ruta).unlink(missing_ok=True)
@@ -184,6 +184,756 @@ class TestMotoresJS(unittest.TestCase):
             for x in res["summary"]:
                 if isinstance(x, (int, float)):
                     self.assertTrue(math.isfinite(x))
+
+
+# =====================================================================
+# LOTE 1 — Argentina, México, España, salud y utilidad diaria
+# Cada motor tiene (1) valores calculados a mano / forma cerrada y (2) un cruce
+# contra una referencia independiente escrita en Python.
+# =====================================================================
+import datetime as _dt
+import calendar as _cal
+
+TOL = dict(rel_tol=1e-9, abs_tol=1e-6)
+
+
+def close(a, b, **kw):
+    return math.isclose(a, b, **(kw or TOL))
+
+
+def lote(casos):
+    """Corre una lista [(engine, values), ...] en Node y devuelve [{summary, rows}, ...]."""
+    return run_js([{"engine": e, "values": v} for e, v in casos])
+
+
+# ---------- Referencias independientes ----------
+GAN_PAGAN = [0, 108424.59, 303588.86, 563807.89, 1051718.57, 2905779.13, 5150168.23, 9102244.70, 15908598.62]
+GAN_DESDE = [0, 2168491.89, 4336983.77, 6505475.65, 9758213.49, 19516426.99, 29274640.48, 43911960.73, 65867941.10]
+GAN_ALIC = [.05, .09, .12, .15, .19, .23, .27, .31, .35]
+
+
+def ref_ganancias(bruto, hijos, conyuge, act=0.0):
+    f = 1 + act / 100
+    neta = bruto * 6 * (1 - 0.17) - (5585736.93 + 19550079.27 + conyuge * 5260643.86 + hijos * 2652961.90) * f
+    if neta <= 0:
+        return 0.0, 0.0
+    k = max(i for i in range(9) if neta > GAN_DESDE[i] * f)
+    imp = GAN_PAGAN[k] * f + (neta - GAN_DESDE[k] * f) * GAN_ALIC[k]
+    return neta, imp
+
+
+def ref_pmt(cap, tasa_anual_pct, n):
+    i = tasa_anual_pct / 100 / 12
+    return cap / n if i == 0 else cap * i / (1 - (1 + i) ** -n)
+
+
+def ref_vac_mx(n):
+    if n <= 5:
+        return {1: 12, 2: 14, 3: 16, 4: 18, 5: 20}[max(n, 1)]
+    return 22 + 2 * ((n - 6) // 5)
+
+
+def ref_irpf(bruto, hijos=0, ajuste=0.0):
+    ss = min(bruto, 5101.20 * 12) * 0.065
+    rn = max(0, bruto - ss - 2000)
+    if rn <= 14852:
+        red = 7302
+    elif rn <= 17673.52:
+        red = 7302 - 1.75 * (rn - 14852)
+    elif rn <= 19747.5:
+        red = 2364.34 - 1.14 * (rn - 17673.52)
+    else:
+        red = 0
+    base = max(0, rn - red)
+    minimo = 5550 + sum([2400, 2700, 4000, 4500, 4500][:hijos])
+    lim = [12450, 20200, 35200, 60000, 300000, 1e18]
+    tipos = [max(0, t + ajuste / 100) for t in (.19, .24, .30, .37, .45, .47)]
+
+    def escala(x):
+        tot, ant = 0.0, 0
+        for l, t in zip(lim, tipos):
+            tot += max(0, min(x, l) - ant) * t
+            ant = l
+        return tot
+
+    irpf = max(0, escala(base) - escala(minimo))
+    return ss, irpf, bruto - ss - irpf
+
+
+AUT = [(670, 653.59), (900, 718.95), (1166.7, 849.67), (1300, 950.98), (1500, 960.78), (1700, 960.78), (1850, 1143.79),
+       (2030, 1209.15), (2330, 1274.51), (2760, 1356.21), (3190, 1437.91), (3620, 1519.61), (4050, 1601.31),
+       (6000, 1732.03), (1e18, 1928.10)]
+
+
+def ref_hipoteca_var(cap, anios, euribor, dif, var):
+    saldo, tot = cap, 0.0
+    for y in range(1, anios + 1):
+        t = max(0, euribor + var * (y - 1)) + dif
+        i = t / 100 / 12
+        cuota = ref_pmt(saldo, t, (anios - y + 1) * 12)
+        for _ in range(12):
+            inte = saldo * i
+            tot += inte
+            saldo -= cuota - inte
+    return tot
+
+
+def ref_edad(nac, hoy):
+    """Años/meses/días con 'fecha de nacimiento + n meses' recortando al fin de mes."""
+    def add_months(d, n):
+        ym = d.year * 12 + d.month - 1 + n
+        y, m = divmod(ym, 12)
+        return _dt.date(y, m + 1, min(d.day, _cal.monthrange(y, m + 1)[1]))
+    n = (hoy.year - nac.year) * 12 + hoy.month - nac.month
+    if add_months(nac, n) > hoy:
+        n -= 1
+    return n // 12, n % 12, (hoy - add_months(nac, n)).days
+
+
+class TestLote1ValoresConocidos(unittest.TestCase):
+    """Valores verificables a mano."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.casos = {
+            "sac": ("aguinaldo-sac", dict(mejorSueldo=1800000, dias=92, semestre=184, descuentos=17)),
+            "sac_completo": ("aguinaldo-sac", dict(mejorSueldo=1200000, dias=184, semestre=184, descuentos=17)),
+            "sac_excede": ("aguinaldo-sac", dict(mejorSueldo=1200000, dias=300, semestre=181, descuentos=0)),
+            "liq": ("liquidacion-despido", dict(mejorSueldo=1800000, anios=4, meses=7, diaDespido=12, diasMes=30, preaviso=1, diasSemestre=72, diasAnio=163)),
+            "liq_con_preaviso": ("liquidacion-despido", dict(mejorSueldo=1800000, anios=4, meses=7, diaDespido=12, diasMes=30, preaviso=0, diasSemestre=72, diasAnio=163)),
+            "liq_6anios": ("liquidacion-despido", dict(mejorSueldo=1000000, anios=6, meses=0, diaDespido=30, diasMes=30, preaviso=1, diasSemestre=0, diasAnio=0)),
+            "liq_3meses": ("liquidacion-despido", dict(mejorSueldo=1000000, anios=2, meses=3, diaDespido=30, diasMes=30, preaviso=0, diasSemestre=0, diasAnio=0)),
+            "gan0": ("ganancias-cuarta-categoria", dict(bruto=1000000, hijos=0, conyuge=0, actualizacion=0)),
+            "gan": ("ganancias-cuarta-categoria", dict(bruto=8000000, hijos=1, conyuge=0, actualizacion=0)),
+            "gan_alto": ("ganancias-cuarta-categoria", dict(bruto=40000000, hijos=2, conyuge=1, actualizacion=0)),
+            "gan_act": ("ganancias-cuarta-categoria", dict(bruto=10000000, hijos=0, conyuge=0, actualizacion=12.5)),
+            "uva": ("plazo-fijo-uva", dict(monto=1000000, dias=90, inflacion=2, tasaUva=1, tnaTradicional=30)),
+            "uva0": ("plazo-fijo-uva", dict(monto=500000, dias=180, inflacion=0, tasaUva=0, tnaTradicional=0)),
+            "icl": ("alquiler-icl", dict(alquiler=400000, iclInicial=10, iclActual=14, meses=24, frecuencia=6, variacionIcl=0)),
+            "icl_g": ("alquiler-icl", dict(alquiler=400000, iclInicial=10, iclActual=14, meses=24, frecuencia=12, variacionIcl=2)),
+            "fin": ("finiquito-mexico", dict(salario=15000, diasPendientes=10, anios=3, diasAnio=150, diasDesdeAniv=120, vacTomadas=0, diasAguinaldo=15, primaVac=25)),
+            "fin_tomadas": ("finiquito-mexico", dict(salario=15000, diasPendientes=0, anios=0, diasAnio=0, diasDesdeAniv=100, vacTomadas=10, diasAguinaldo=15, primaVac=25)),
+            "agmx": ("aguinaldo-mexico", dict(salario=30000, diasAguinaldo=30, diasTrabajados=365, uma=117.31, tasaIsr=20)),
+            "agmx_chico": ("aguinaldo-mexico", dict(salario=6000, diasAguinaldo=15, diasTrabajados=182.5, uma=117.31, tasaIsr=20)),
+            "es30": ("salario-neto-espana", dict(bruto=30000, pagas=14, hijos=0, ajuste=0)),
+            "es15": ("salario-neto-espana", dict(bruto=15000, pagas=12, hijos=0, ajuste=0)),
+            "es_hijos": ("salario-neto-espana", dict(bruto=30000, pagas=14, hijos=2, ajuste=0)),
+            "es120": ("salario-neto-espana", dict(bruto=120000, pagas=12, hijos=0, ajuste=0)),
+            "aut": ("cuota-autonomos", dict(ingresos=3000, gastos=700, basePct=0)),
+            "aut_bajo": ("cuota-autonomos", dict(ingresos=800, gastos=200, basePct=0)),
+            "aut_alto": ("cuota-autonomos", dict(ingresos=9000, gastos=1000, basePct=100)),
+            "aut_cero": ("cuota-autonomos", dict(ingresos=500, gastos=900, basePct=0)),
+            "hip1": ("hipoteca-fijo-vs-variable", dict(capital=100000, anios=1, tipoFijo=12, euribor=11, diferencial=1, variacion=0)),
+            "tdee_h": ("tdee-macros", dict(sexo=1, edad=30, peso=75, altura=175, actividad=1.55, objetivo=0, proteina=1.8, grasaPct=25)),
+            "tdee_m": ("tdee-macros", dict(sexo=0, edad=30, peso=75, altura=175, actividad=1.55, objetivo=-20, proteina=1.8, grasaPct=25)),
+            "imc": ("imc", dict(peso=70, altura=170)),
+            "imc_bajo": ("imc", dict(peso=45, altura=170)),
+            "imc_ob": ("imc", dict(peso=120, altura=170)),
+            "elec": ("consumo-electrico", dict(potencia=1500, cantidad=1, horas=4, dias=30, precio=80, aumento=0)),
+            "elec_aum": ("consumo-electrico", dict(potencia=100, cantidad=2, horas=10, dias=30, precio=50, aumento=12)),
+            "r3_dir": ("regla-de-tres", dict(tipo=1, a=8, resultado=120, b=20, a2=1, b2=1)),
+            "r3_inv": ("regla-de-tres", dict(tipo=2, a=6, resultado=10, b=12, a2=1, b2=1)),
+            "r3_dd": ("regla-de-tres", dict(tipo=3, a=3, resultado=120, b=5, a2=4, b2=6)),
+            "r3_di": ("regla-de-tres", dict(tipo=4, a=90, resultado=6, b=160, a2=5, b2=8)),
+            "r3_ii": ("regla-de-tres", dict(tipo=5, a=12, resultado=10, b=15, a2=8, b2=6)),
+            "iva2": ("descuento-iva", dict(precio=12100, descuento=15, iva=21, modo=2)),
+            "iva1": ("descuento-iva", dict(precio=10000, descuento=10, iva=21, modo=1)),
+            "iva0": ("descuento-iva", dict(precio=500, descuento=0, iva=0, modo=1)),
+            "tea12": ("tna-a-tea", dict(tna=40, frecuencia=12)),
+            "tea1": ("tna-a-tea", dict(tna=25, frecuencia=1)),
+            "tea0": ("tna-a-tea", dict(tna=0, frecuencia=12)),
+            "ahorro": ("ahorro-meta", dict(meta=1200000, inicial=0, tna=0, meses=12)),
+            "ahorro_i": ("ahorro-meta", dict(meta=5000000, inicial=500000, tna=24, meses=36)),
+            "ahorro_cubre": ("ahorro-meta", dict(meta=100000, inicial=200000, tna=12, meses=24)),
+            "edad1": ("edad-exacta", dict(dia=1, mes=1, anio=2000, hoy="2000-03-01")),
+            "edad2": ("edad-exacta", dict(dia=15, mes=6, anio=1990, hoy="2026-12-11")),
+            "edad3": ("edad-exacta", dict(dia=31, mes=1, anio=2000, hoy="2026-03-01")),
+            "edad4": ("edad-exacta", dict(dia=29, mes=2, anio=2000, hoy="2026-02-28")),
+            "edad5": ("edad-exacta", dict(dia=11, mes=12, anio=2000, hoy="2026-12-11")),
+            "desc1": ("tiempo-descarga", dict(tamano=1, unidad=1024, velocidad=100, eficiencia=100)),
+            "desc2": ("tiempo-descarga", dict(tamano=1, unidad=1, velocidad=8, eficiencia=100)),
+            "desc3": ("tiempo-descarga", dict(tamano=3600, unidad=1, velocidad=8, eficiencia=100)),
+            "desc4": ("tiempo-descarga", dict(tamano=1, unidad=1048576, velocidad=1, eficiencia=100)),
+            "au1": ("proporcion-aurea", dict(medida=100, tipo=1, escala=1)),
+            "au2": ("proporcion-aurea", dict(medida=100, tipo=2, escala=10)),
+            "au3": ("proporcion-aurea", dict(medida=100, tipo=3, escala=1)),
+        }
+        claves = list(cls.casos)
+        res = lote([cls.casos[k] for k in claves])
+        cls.r = dict(zip(claves, res))
+
+    # ---- 1. Aguinaldo SAC ----
+    def test_sac(self):
+        s = self.r["sac"]["summary"]
+        self.assertAlmostEqual(s[0], 450000.0)  # 1.800.000 / 2 × 92/184
+        self.assertAlmostEqual(s[1], 76500.0)   # 17 %
+        self.assertAlmostEqual(s[2], 373500.0)
+        self.assertAlmostEqual(s[3], 900000.0)
+        self.assertAlmostEqual(s[4], 3.0)       # meses proporcionales
+        self.assertAlmostEqual(self.r["sac"]["rows"][-1]["acumulado"], 450000.0)
+        self.assertAlmostEqual(self.r["sac_completo"]["summary"][0], 600000.0)
+        self.assertAlmostEqual(self.r["sac_completo"]["rows"][-1]["acumulado"], 600000.0)
+        # los días no pueden superar el semestre
+        self.assertAlmostEqual(self.r["sac_excede"]["summary"][0], 600000.0)
+
+    # ---- 2. Liquidación por despido ----
+    def test_liquidacion_valores(self):
+        s = self.r["liq"]["summary"]
+        haberes, indem, pre, integ = 720000, 9000000, 1800000, 1080000
+        vac = 14 * 163 / 365 * (1800000 / 25)
+        sac = 1800000 / 2 * 72 / 180 + (pre + integ + vac) / 12
+        self.assertAlmostEqual(s[1], indem)
+        self.assertAlmostEqual(s[2], pre + integ)
+        self.assertAlmostEqual(s[3], vac, places=4)
+        self.assertAlmostEqual(s[4], sac, places=4)
+        self.assertAlmostEqual(s[0], haberes + indem + pre + integ + vac + sac, places=4)
+        self.assertAlmostEqual(s[0], sum(r["importe"] for r in self.r["liq"]["rows"]), places=4)
+        self.assertEqual(s[5], 14)
+
+    def test_liquidacion_preaviso_otorgado(self):
+        s = self.r["liq_con_preaviso"]["summary"]
+        self.assertEqual(s[2], 0)  # sin preaviso ni integración
+        self.assertAlmostEqual(s[1], 9000000)
+
+    def test_liquidacion_antiguedad(self):
+        s = self.r["liq_6anios"]["summary"]
+        self.assertAlmostEqual(s[1], 6000000)       # 6 años
+        self.assertAlmostEqual(s[2], 2000000)       # preaviso de 2 meses; despido a fin de mes: sin integración
+        self.assertEqual(s[5], 21)                  # 6 años → 21 días de vacaciones
+        # 2 años y 3 meses: la fracción NO supera 3 meses → 2 años de indemnización
+        self.assertAlmostEqual(self.r["liq_3meses"]["summary"][1], 2000000)
+
+    # ---- 3. Ganancias ----
+    def test_ganancias(self):
+        s0 = self.r["gan0"]["summary"]
+        self.assertEqual(s0[0], 0)
+        self.assertEqual(s0[2], 0)
+        for clave, v in (("gan", (8000000, 1, 0)), ("gan_alto", (40000000, 2, 1))):
+            neta, imp = ref_ganancias(*v)
+            s = self.r[clave]["summary"]
+            self.assertTrue(math.isclose(s[2], neta, abs_tol=0.01), (s[2], neta))
+            self.assertTrue(math.isclose(s[1], imp, abs_tol=1.0), (s[1], imp))
+            self.assertTrue(math.isclose(s[0], imp / 6, abs_tol=1.0))
+            self.assertAlmostEqual(sum(r["base"] for r in self.r[clave]["rows"]), neta, places=4)
+        # 8.000.000 con un hijo: neta 12.051.222 → tramo del 19 %
+        self.assertEqual(self.r["gan"]["summary"][3], 19)
+        self.assertEqual(self.r["gan_alto"]["summary"][3], 35)
+
+    def test_ganancias_actualizacion(self):
+        neta, imp = ref_ganancias(10000000, 0, 0, 12.5)
+        s = self.r["gan_act"]["summary"]
+        self.assertTrue(math.isclose(s[2], neta, abs_tol=0.01))
+        self.assertTrue(math.isclose(s[1], imp, abs_tol=1.0))
+
+    # ---- 4. Plazo fijo UVA ----
+    def test_uva(self):
+        final = 1000000 * 1.02 ** 3 * (1 + 0.01 * 90 / 365)
+        s = self.r["uva"]["summary"]
+        self.assertTrue(close(s[0], final))
+        self.assertTrue(close(s[1], final - 1000000))
+        self.assertTrue(close(s[3], (1.02 ** 3 - 1) * 100))
+        self.assertTrue(close(s[4], 1000000 * (1 + 0.30 * 90 / 365)))
+        self.assertTrue(close(self.r["uva"]["rows"][-1]["uva"], final))
+        self.assertEqual(len(self.r["uva"]["rows"]), 3)
+        # sin inflación ni tasas: el capital no cambia
+        self.assertAlmostEqual(self.r["uva0"]["summary"][0], 500000.0)
+
+    # ---- 5. Alquileres ICL ----
+    def test_icl(self):
+        s = self.r["icl"]["summary"]
+        self.assertAlmostEqual(s[0], 560000.0)
+        self.assertAlmostEqual(s[1], 40.0)
+        self.assertAlmostEqual(s[2], 160000.0)
+        self.assertAlmostEqual(s[4], 400000.0 * 24)  # variación 0: total = alquiler × meses
+        self.assertEqual(len(self.r["icl"]["rows"]), 4)
+        g = self.r["icl_g"]
+        total = 400000 * 12 + 400000 * 1.02 ** 12 * 12
+        self.assertTrue(close(g["summary"][4], total))
+        self.assertTrue(close(g["summary"][3], 400000 * 1.02 ** 12))
+        self.assertTrue(close(g["summary"][5], total / 24))
+
+    # ---- 6. Finiquito México ----
+    def test_finiquito(self):
+        s = self.r["fin"]["summary"]
+        diario = 500.0
+        ag = diario * 15 * 150 / 365
+        dias_vac = 18  # 4.º año de servicio
+        vac = dias_vac * 120 / 365 * diario
+        total = diario * 10 + ag + vac * 1.25
+        self.assertTrue(close(s[1], ag))
+        self.assertTrue(close(s[2], vac * 1.25))
+        self.assertTrue(close(s[0], total))
+        self.assertEqual(s[4], 18)
+        self.assertTrue(close(s[3], 500.0))
+        # vacaciones ya tomadas reducen lo pendiente; nunca baja de cero
+        t = self.r["fin_tomadas"]["summary"]
+        self.assertEqual(t[4], 12)
+        self.assertEqual(t[5], 0)  # 12 × 100/365 = 3,29 días < 10 tomados
+        self.assertEqual(t[0], 0)
+
+    def test_vacaciones_lft(self):
+        casos = [("finiquito-mexico", dict(salario=3000, diasPendientes=0, anios=a - 1, diasAnio=0, diasDesdeAniv=0, vacTomadas=0, diasAguinaldo=15, primaVac=25)) for a in range(1, 41)]
+        res = lote(casos)
+        for a, r in zip(range(1, 41), res):
+            self.assertEqual(r["summary"][4], ref_vac_mx(a), a)
+        self.assertEqual([ref_vac_mx(a) for a in (1, 5, 6, 10, 11, 16, 21)], [12, 20, 22, 22, 24, 26, 28])
+
+    # ---- 7. Aguinaldo México ----
+    def test_aguinaldo_mexico(self):
+        s = self.r["agmx"]["summary"]
+        self.assertAlmostEqual(s[0], 30000.0)
+        self.assertAlmostEqual(s[1], 30 * 117.31)
+        self.assertAlmostEqual(s[2], 30000 - 30 * 117.31)
+        self.assertAlmostEqual(s[3], (30000 - 30 * 117.31) * 0.2)
+        self.assertAlmostEqual(s[4], 30000 - (30000 - 30 * 117.31) * 0.2)
+        self.assertAlmostEqual(self.r["agmx"]["rows"][-1]["acumulado"], 30000.0)
+        # aguinaldo menor a 30 UMA: todo exento
+        c = self.r["agmx_chico"]["summary"]
+        self.assertAlmostEqual(c[0], 200 * 15 * 0.5)
+        self.assertAlmostEqual(c[2], 0.0)
+        self.assertAlmostEqual(c[3], 0.0)
+
+    # ---- 8. Salario neto España ----
+    def test_salario_espana_valores(self):
+        s = self.r["es30"]["summary"]
+        self.assertAlmostEqual(s[3], 1950.0)       # 6,5 % de 30.000
+        self.assertAlmostEqual(s[2], 4926.0, places=6)  # 2365,5 + 1860 + 1755 − 1054,5
+        self.assertAlmostEqual(s[1], 23124.0, places=6)
+        self.assertAlmostEqual(s[0], 23124.0 / 14, places=6)
+        # sueldo bajo: la reducción por trabajo deja el IRPF en cero
+        b = self.r["es15"]["summary"]
+        self.assertAlmostEqual(b[2], 0.0)
+        self.assertAlmostEqual(b[1], 15000 - 975)
+        # dos hijos: mínimo 10.650 → resta 2.023,5 en lugar de 1.054,5
+        self.assertAlmostEqual(self.r["es_hijos"]["summary"][2], 5980.5 - 2023.5, places=6)
+        # sueldo alto: base máxima de cotización y tramo del 45 %
+        a = self.r["es120"]["summary"]
+        ss = 5101.2 * 12 * 0.065
+        rn = 120000 - ss - 2000
+        irpf = 2365.5 + 1860 + 4500 + 9176 + (rn - 60000) * 0.45 - 1054.5
+        self.assertAlmostEqual(a[3], ss, places=6)
+        self.assertAlmostEqual(a[2], irpf, places=6)
+
+    def test_salario_espana_cruce(self):
+        casos = [(b, h, aj, p) for b in (12000, 18500, 19000, 24999, 45000, 65000, 250000) for h in (0, 3) for aj in (0, -2.5) for p in (12, 14)]
+        res = lote([("salario-neto-espana", dict(bruto=b, pagas=p, hijos=h, ajuste=aj)) for b, h, aj, p in casos])
+        for (b, h, aj, p), r in zip(casos, res):
+            ss, irpf, neto = ref_irpf(b, h, aj)
+            s = r["summary"]
+            self.assertTrue(close(s[3], ss), (b, h, aj))
+            self.assertTrue(close(s[2], irpf), (b, h, aj, s[2], irpf))
+            self.assertTrue(close(s[1], neto), (b, h, aj))
+            self.assertTrue(close(s[0], neto / p))
+
+    # ---- 9. Cuota de autónomos ----
+    def test_autonomos(self):
+        s = self.r["aut"]["summary"]
+        self.assertAlmostEqual(s[3], 2139.0)
+        self.assertEqual(s[2], 9)
+        self.assertAlmostEqual(s[0], 1274.51 * 0.315, places=6)
+        self.assertEqual(round(s[0], 2), 401.47)  # coincide con la tabla oficial
+        self.assertAlmostEqual(s[1], s[0] * 12)
+        self.assertEqual(self.r["aut_bajo"]["summary"][2], 1)
+        self.assertEqual(round(self.r["aut_bajo"]["summary"][0], 2), 205.88)
+        alto = self.r["aut_alto"]["summary"]
+        self.assertEqual(alto[2], 15)
+        self.assertAlmostEqual(alto[0], 5101.2 * 0.315, places=6)
+        self.assertEqual(round(alto[0], 2), 1606.88)
+        # sin rendimientos: tramo 1
+        self.assertEqual(self.r["aut_cero"]["summary"][2], 1)
+        self.assertEqual(len(self.r["aut"]["rows"]), 15)
+
+    def test_autonomos_tramos(self):
+        # cada rendimiento cae en el tramo esperado (límites inclusivos por arriba)
+        casos = []
+        for k, (hasta, base) in enumerate(AUT[:-1]):
+            casos.append((hasta - 0.01, k + 1))
+            casos.append((hasta + 0.01, k + 2))
+        res = lote([("cuota-autonomos", dict(ingresos=r / 0.93, gastos=0, basePct=0)) for r, _ in casos])
+        for (rend, tramo), out in zip(casos, res):
+            self.assertEqual(out["summary"][2], tramo, rend)
+            self.assertEqual(round(out["summary"][0], 2), round(AUT[tramo - 1][1] * 0.315, 2))
+
+    # ---- 10. Hipoteca ----
+    def test_hipoteca(self):
+        s = self.r["hip1"]["summary"]
+        self.assertAlmostEqual(s[0], 8884.8788, places=3)  # 100.000 al 12 % en 12 meses
+        self.assertAlmostEqual(s[1], ref_pmt(100000, 12, 12), places=6)  # Euríbor 11 + 1 = 12 %
+        self.assertAlmostEqual(s[2], s[3], places=6)
+        self.assertEqual(s[5], "Empate")
+
+    def test_hipoteca_cruce(self):
+        casos = [dict(capital=200000, anios=25, tipoFijo=2.9, euribor=2.3, diferencial=0.7, variacion=v) for v in (-0.1, 0, 0.1, 0.5)]
+        casos.append(dict(capital=150000, anios=30, tipoFijo=0, euribor=0, diferencial=0, variacion=0))
+        res = lote([("hipoteca-fijo-vs-variable", c) for c in casos])
+        for c, r in zip(casos, res):
+            n = c["anios"] * 12
+            cuota = ref_pmt(c["capital"], c["tipoFijo"], n)
+            s = r["summary"]
+            self.assertTrue(close(s[0], cuota))
+            self.assertTrue(close(s[2], cuota * n - c["capital"]))
+            self.assertTrue(close(s[3], ref_hipoteca_var(c["capital"], c["anios"], c["euribor"], c["diferencial"], c["variacion"]), rel_tol=1e-9, abs_tol=1e-4))
+            self.assertEqual(len(r["rows"]), c["anios"])
+        # sin intereses: se devuelve exactamente el capital
+        self.assertAlmostEqual(res[-1]["summary"][2], 0.0, places=6)
+
+    # ---- 11. TDEE y macros ----
+    def test_tdee(self):
+        s = self.r["tdee_h"]["summary"]
+        self.assertAlmostEqual(s[2], 1698.75)
+        self.assertAlmostEqual(s[1], 1698.75 * 1.55)
+        self.assertAlmostEqual(s[0], s[1])
+        self.assertAlmostEqual(s[3], 135.0)
+        self.assertAlmostEqual(s[4], s[0] * 0.25 / 9)
+        # las calorías de los macros suman el objetivo
+        self.assertAlmostEqual(s[3] * 4 + s[4] * 9 + s[5] * 4, s[0], places=6)
+        m = self.r["tdee_m"]["summary"]
+        self.assertAlmostEqual(m[2], 1532.75)  # mujer: −161 en vez de +5
+        self.assertAlmostEqual(m[0], 1532.75 * 1.55 * 0.8)
+        self.assertAlmostEqual(m[3] * 4 + m[4] * 9 + m[5] * 4, m[0], places=6)
+
+    # ---- 12. IMC ----
+    def test_imc(self):
+        s = self.r["imc"]["summary"]
+        self.assertAlmostEqual(s[0], 70 / 1.7 ** 2)
+        self.assertEqual(s[1], "Peso normal")
+        self.assertAlmostEqual(s[2], 18.5 * 1.7 ** 2)
+        self.assertAlmostEqual(s[3], 24.9 * 1.7 ** 2)
+        self.assertEqual(s[4], 0)
+        self.assertEqual(self.r["imc_bajo"]["summary"][1], "Delgadez severa")  # IMC 15,57
+        self.assertAlmostEqual(self.r["imc_bajo"]["summary"][4], 18.5 * 1.7 ** 2 - 45)
+        self.assertEqual(self.r["imc_ob"]["summary"][1], "Obesidad grado III")  # IMC 41,5
+
+    def test_imc_categorias(self):
+        h = 1.6
+        casos = [(15.9, "Delgadez severa"), (16.001, "Delgadez moderada"), (17.001, "Delgadez leve"), (18.501, "Peso normal"), (24.99, "Peso normal"),
+                 (25.001, "Sobrepeso"), (30.001, "Obesidad grado I"), (35.001, "Obesidad grado II"), (40.001, "Obesidad grado III"), (55, "Obesidad grado III")]
+        res = lote([("imc", dict(peso=b * h * h, altura=160)) for b, _ in casos])
+        for (b, cat), r in zip(casos, res):
+            self.assertEqual(r["summary"][1], cat, b)
+            self.assertTrue(close(r["summary"][0], b))
+
+    # ---- 13. Consumo eléctrico ----
+    def test_consumo(self):
+        s = self.r["elec"]["summary"]
+        self.assertAlmostEqual(s[0], 180.0)
+        self.assertAlmostEqual(s[1], 14400.0)
+        self.assertAlmostEqual(s[2], 480.0)
+        self.assertAlmostEqual(s[3], 120.0)
+        self.assertAlmostEqual(s[4], 2160.0)
+        self.assertAlmostEqual(s[5], 172800.0)
+        a = self.r["elec_aum"]
+        kwh = 100 * 2 * 10 * 30 / 1000
+        g = 1.12 ** (1 / 12)
+        total = sum(kwh * 50 * g ** k for k in range(12))
+        self.assertAlmostEqual(a["summary"][0], 60.0)
+        self.assertTrue(close(a["summary"][5], total))
+        self.assertTrue(close(a["rows"][-1]["acumulado"], total))
+
+    # ---- 14. Regla de tres ----
+    def test_regla_de_tres(self):
+        self.assertAlmostEqual(self.r["r3_dir"]["summary"][0], 300.0)
+        self.assertAlmostEqual(self.r["r3_dir"]["summary"][1], 2.5)
+        self.assertAlmostEqual(self.r["r3_inv"]["summary"][0], 5.0)       # el doble de obreros, la mitad de días
+        self.assertAlmostEqual(self.r["r3_dd"]["summary"][0], 300.0)      # 120 × 5/3 × 6/4
+        self.assertAlmostEqual(self.r["r3_di"]["summary"][0], 6 * 160 / 90 * 5 / 8)
+        self.assertAlmostEqual(self.r["r3_ii"]["summary"][0], 10 * 12 / 15 * 8 / 6)
+        self.assertAlmostEqual(self.r["r3_dir"]["summary"][2], 150.0)     # +150 %
+        # el último paso de la tabla es el resultado
+        self.assertAlmostEqual(self.r["r3_dir"]["rows"][-1]["valor"], 300.0)
+        self.assertAlmostEqual(self.r["r3_dd"]["rows"][-1]["valor"], 300.0)
+        self.assertEqual(len(self.r["r3_dir"]["rows"]), 5)
+        self.assertEqual(len(self.r["r3_dd"]["rows"]), 6)
+
+    # ---- 15. Descuento e IVA ----
+    def test_descuento_iva(self):
+        s = self.r["iva2"]["summary"]
+        self.assertAlmostEqual(s[0], 10285.0)           # 12.100 × 0,85
+        self.assertAlmostEqual(s[1], 1815.0)
+        self.assertAlmostEqual(s[2], 8500.0)            # 10.285 / 1,21
+        self.assertAlmostEqual(s[3], 1785.0)
+        self.assertAlmostEqual(s[4], 12100.0)
+        n = self.r["iva1"]["summary"]
+        self.assertAlmostEqual(n[2], 9000.0)
+        self.assertAlmostEqual(n[0], 10890.0)           # 9.000 × 1,21
+        self.assertAlmostEqual(n[3], 1890.0)
+        self.assertAlmostEqual(n[4], 12100.0)
+        self.assertAlmostEqual(n[1], 1210.0)
+        z = self.r["iva0"]["summary"]
+        self.assertAlmostEqual(z[0], 500.0)
+        self.assertAlmostEqual(z[1], 0.0)
+        self.assertAlmostEqual(self.r["iva2"]["rows"][-1]["importe"], 10285.0)
+
+    # ---- 16. TNA a TEA ----
+    def test_tna_tea(self):
+        s = self.r["tea12"]["summary"]
+        self.assertAlmostEqual(s[0], ((1 + 0.4 / 12) ** 12 - 1) * 100, places=9)
+        self.assertAlmostEqual(s[0], 48.2131, places=3)
+        self.assertAlmostEqual(s[1], 40 / 12, places=9)       # TEM = TNA/12 con capitalización mensual
+        self.assertAlmostEqual(s[5], 40.0, places=9)
+        a = self.r["tea1"]["summary"]
+        self.assertAlmostEqual(a[0], 25.0, places=9)           # capitalización anual: TEA = TNA
+        self.assertAlmostEqual(a[4], 0.0, places=9)
+        z = self.r["tea0"]["summary"]
+        self.assertEqual(z[0], 0)
+        rows = self.r["tea12"]["rows"]
+        self.assertEqual(len(rows), 7)
+        self.assertAlmostEqual(rows[-1]["tea"], (math.exp(0.4) - 1) * 100, places=9)  # continua
+        teas = [r["tea"] for r in rows[:6]]
+        self.assertEqual(teas, sorted(teas, reverse=True))      # más capitalizaciones → mayor TEA
+        self.assertGreater(rows[-1]["tea"], teas[0])            # la continua es el límite
+
+    # ---- 17. Ahorro programado ----
+    def test_ahorro(self):
+        a = self.r["ahorro"]["summary"]
+        self.assertAlmostEqual(a[0], 100000.0)   # sin tasa: 1.200.000 / 12
+        self.assertAlmostEqual(a[2], 0.0)
+        s = self.r["ahorro_i"]
+        i = 0.24 / 12
+        g = (1 + i) ** 36
+        aporte = (5000000 - 500000 * g) * i / (g - 1)
+        self.assertTrue(close(s["summary"][0], aporte))
+        self.assertAlmostEqual(s["summary"][0], 76548, delta=1)
+        self.assertTrue(close(s["rows"][-1]["saldo"], 5000000))  # llega exactamente a la meta
+        self.assertTrue(close(s["summary"][3], 4500000 / 36))
+        self.assertEqual([r["mes"] for r in s["rows"]], [12, 24, 36])
+        # el ahorro inicial ya cubre la meta
+        self.assertEqual(self.r["ahorro_cubre"]["summary"][0], 0)
+
+    # ---- 18. Edad exacta ----
+    def test_edad(self):
+        e1 = self.r["edad1"]["summary"]
+        self.assertEqual(e1[0], 60)                    # enero (31) + febrero 2000 (29)
+        self.assertEqual(e1[1], "0 años, 2 meses y 0 días")
+        e2 = self.r["edad2"]["summary"]
+        self.assertEqual(e2[0], (_dt.date(2026, 12, 11) - _dt.date(1990, 6, 15)).days)
+        self.assertEqual(e2[1], "36 años, 5 meses y 26 días")
+        self.assertEqual(e2[2], e2[0] // 7)
+        self.assertEqual(e2[3], e2[0] * 24)
+        self.assertEqual(e2[4], e2[0] * 1440)
+        self.assertEqual(e2[5], (_dt.date(2027, 6, 15) - _dt.date(2026, 12, 11)).days)
+        self.assertEqual(e2[6], "viernes")             # 15/06/1990 fue viernes
+        # hito de 10.000 días
+        f = _dt.date(1990, 6, 15) + _dt.timedelta(days=10000)
+        self.assertEqual(self.r["edad2"]["rows"][2]["fecha"], f.strftime("%d/%m/%Y"))
+        # cumpleaños hoy
+        e5 = self.r["edad5"]["summary"]
+        self.assertEqual(e5[1], "26 años, 0 meses y 0 días")
+        self.assertEqual(e5[5], 0)
+
+    def test_edad_bordes_de_mes(self):
+        e3 = self.r["edad3"]["summary"]  # nacido un 31/01: 31/01 + 1 mes = 28/02 (recorte)
+        self.assertEqual(e3[1], "26 años, 1 mes y 1 día")
+        e4 = self.r["edad4"]["summary"]  # nacido un 29/02 de un bisiesto
+        self.assertEqual(e4[1], "26 años, 0 meses y 0 días")
+
+    def test_edad_cruce(self):
+        hoy = _dt.date(2026, 12, 11)
+        casos = []
+        for y in (1950, 1984, 1999, 2000, 2012, 2024, 2026):
+            for m in range(1, 13):
+                for d in (1, 15, 28, 29, 30, 31):
+                    try:
+                        nac = _dt.date(y, m, min(d, _cal.monthrange(y, m)[1]))
+                    except ValueError:
+                        continue
+                    if nac <= hoy:
+                        casos.append((d, m, y))
+        res = lote([("edad-exacta", dict(dia=d, mes=m, anio=y, hoy="2026-12-11")) for d, m, y in casos])
+        for (d, m, y), r in zip(casos, res):
+            nac = _dt.date(y, m, min(d, _cal.monthrange(y, m)[1]))
+            años, meses, dias = ref_edad(nac, hoy)
+            esperado = "%d %s, %d %s y %d %s" % (años, "año" if años == 1 else "años", meses, "mes" if meses == 1 else "meses", dias, "día" if dias == 1 else "días")
+            self.assertEqual(r["summary"][0], (hoy - nac).days, (d, m, y))
+            self.assertEqual(r["summary"][1], esperado, (d, m, y))
+
+    # ---- 19. Tiempo de descarga ----
+    def test_descarga(self):
+        d1 = self.r["desc1"]["summary"]
+        self.assertAlmostEqual(d1[1], 81.92)            # 1.024 MB × 8 / 100 Mbps
+        self.assertEqual(d1[0], "1 min 22 s")
+        self.assertAlmostEqual(d1[3], 12.5)             # 100 Mbps = 12,5 MB/s
+        self.assertEqual(self.r["desc2"]["summary"][0], "1 s")
+        self.assertEqual(self.r["desc3"]["summary"][0], "1 h")  # 3.600 MB a 1 MB/s = 3.600 s
+        self.assertEqual(self.r["desc4"]["summary"][0], "97 d 2 h 10 min")
+
+    def test_descarga_eficiencia(self):
+        res = lote([("tiempo-descarga", dict(tamano=100, unidad=1, velocidad=80, eficiencia=e)) for e in (100, 80, 50)])
+        self.assertAlmostEqual(res[0]["summary"][1], 10.0)
+        self.assertAlmostEqual(res[1]["summary"][1], 12.5)
+        self.assertAlmostEqual(res[2]["summary"][1], 20.0)
+        self.assertEqual(len(res[0]["rows"]), 6)
+
+    # ---- 20. Proporción áurea ----
+    def test_proporcion_aurea(self):
+        phi = (1 + 5 ** 0.5) / 2
+        a1 = self.r["au1"]["summary"]
+        self.assertAlmostEqual(a1[0], 100.0)
+        self.assertAlmostEqual(a1[1], 100 / phi)
+        self.assertAlmostEqual(a1[2], 100 * phi)
+        self.assertAlmostEqual(a1[0] / a1[1], phi)
+        self.assertAlmostEqual(a1[2] / a1[0], phi)
+        self.assertAlmostEqual(a1[6], 1.6180339887, places=9)
+        a2 = self.r["au2"]["summary"]  # se conoce el lado menor
+        self.assertAlmostEqual(a2[1], 100.0)
+        self.assertAlmostEqual(a2[0], 100 * phi)
+        self.assertAlmostEqual(a2[3], 10 * phi)  # escala 1:10
+        self.assertAlmostEqual(a2[4], 10.0)
+        a3 = self.r["au3"]["summary"]  # se conoce la suma
+        self.assertAlmostEqual(a3[2], 100.0)
+        self.assertAlmostEqual(a3[0], 100 / phi)
+        self.assertAlmostEqual(a3[5], a3[0] * a3[2])
+        largos = [r["largo"] for r in self.r["au1"]["rows"]]
+        for x, y in zip(largos, largos[1:]):
+            self.assertAlmostEqual(x / y, phi)
+
+
+class TestLote1Cruce(unittest.TestCase):
+    """Barrido de parámetros: motor JS contra referencia Python en muchos puntos."""
+
+    def test_sac_barrido(self):
+        casos = [dict(mejorSueldo=s, dias=d, semestre=sem, descuentos=desc) for s in (250000, 1234567.89) for d in (1, 45, 90, 181, 184) for sem in (181, 184) for desc in (0, 17)]
+        for c, r in zip(casos, lote([("aguinaldo-sac", c) for c in casos])):
+            bruto = c["mejorSueldo"] / 2 * min(c["dias"], c["semestre"]) / c["semestre"]
+            self.assertTrue(close(r["summary"][0], bruto))
+            self.assertTrue(close(r["summary"][2], bruto * (1 - c["descuentos"] / 100)))
+            self.assertTrue(close(r["rows"][-1]["acumulado"], bruto))
+
+    def test_ganancias_barrido(self):
+        casos = [dict(bruto=b, hijos=h, conyuge=c, actualizacion=a) for b in (1500000, 5000000, 9000000, 14000000, 22000000, 35000000, 60000000) for h in (0, 2) for c in (0, 1) for a in (0, 7.5)]
+        for c, r in zip(casos, lote([("ganancias-cuarta-categoria", c) for c in casos])):
+            neta, imp = ref_ganancias(c["bruto"], c["hijos"], c["conyuge"], c["actualizacion"])
+            self.assertTrue(math.isclose(r["summary"][2], neta, abs_tol=0.01), c)
+            self.assertTrue(math.isclose(r["summary"][1], imp, abs_tol=2.0), (c, r["summary"][1], imp))
+
+    def test_uva_barrido(self):
+        casos = [dict(monto=m, dias=d, inflacion=i, tasaUva=t, tnaTradicional=30) for m in (100000, 2500000) for d in (90, 120, 360) for i in (0, 1.5, 4) for t in (0, 1, 3)]
+        for c, r in zip(casos, lote([("plazo-fijo-uva", c) for c in casos])):
+            final = c["monto"] * (1 + c["inflacion"] / 100) ** (c["dias"] / 30) * (1 + c["tasaUva"] / 100 * c["dias"] / 365)
+            self.assertTrue(close(r["summary"][0], final))
+            self.assertTrue(close(r["rows"][-1]["uva"], final))
+
+    def test_icl_barrido(self):
+        casos = [dict(alquiler=a, iclInicial=i, iclActual=f, meses=m, frecuencia=fr, variacionIcl=g) for a in (300000, 900000) for i, f in ((10, 10), (10, 16.25)) for m in (12, 36) for fr in (3, 4, 6, 12) for g in (0, 3.2)]
+        for c, r in zip(casos, lote([("alquiler-icl", c) for c in casos])):
+            self.assertTrue(close(r["summary"][0], c["alquiler"] * c["iclActual"] / c["iclInicial"]))
+            total = sum(c["alquiler"] * (1 + c["variacionIcl"] / 100) ** (k * c["frecuencia"]) * c["frecuencia"] for k in range(c["meses"] // c["frecuencia"]))
+            self.assertTrue(close(r["summary"][4], total), c)
+            self.assertEqual(len(r["rows"]), c["meses"] // c["frecuencia"])
+
+    def test_finiquito_aguinaldo_mx_barrido(self):
+        casos = [dict(salario=s, diasPendientes=dp, anios=a, diasAnio=da, diasDesdeAniv=dv, vacTomadas=vt, diasAguinaldo=ag, primaVac=pv)
+                 for s in (8000, 42000) for dp in (0, 12) for a in (0, 4, 9, 14) for da in (30, 365) for dv in (60, 300) for vt in (0, 3) for ag in (15, 30) for pv in (25, 50)]
+        for c, r in zip(casos, lote([("finiquito-mexico", c) for c in casos])):
+            d = c["salario"] / 30
+            vac = max(0, ref_vac_mx(c["anios"] + 1) * c["diasDesdeAniv"] / 365 - c["vacTomadas"]) * d
+            total = d * c["diasPendientes"] + d * c["diasAguinaldo"] * c["diasAnio"] / 365 + vac * (1 + c["primaVac"] / 100)
+            self.assertTrue(close(r["summary"][0], total), c)
+        casos2 = [dict(salario=s, diasAguinaldo=ag, diasTrabajados=dt, uma=117.31, tasaIsr=t) for s in (5000, 20000, 90000) for ag in (15, 40) for dt in (90, 365) for t in (0, 25)]
+        for c, r in zip(casos2, lote([("aguinaldo-mexico", c) for c in casos2])):
+            bruto = c["salario"] / 30 * c["diasAguinaldo"] * c["diasTrabajados"] / 365
+            exento = min(bruto, 30 * c["uma"])
+            isr = (bruto - exento) * c["tasaIsr"] / 100
+            self.assertTrue(close(r["summary"][0], bruto))
+            self.assertTrue(close(r["summary"][3], isr))
+            self.assertTrue(close(r["summary"][4], bruto - isr))
+
+    def test_descuento_iva_barrido(self):
+        casos = [dict(precio=p, descuento=d, iva=i, modo=m) for p in (99.99, 12100, 250000) for d in (0, 12.5, 50, 100) for i in (0, 10.5, 16, 21) for m in (1, 2)]
+        for c, r in zip(casos, lote([("descuento-iva", c) for c in casos])):
+            t = 1 + c["iva"] / 100
+            base = c["precio"] * (1 - c["descuento"] / 100) / (1 if c["modo"] == 1 else t)
+            self.assertTrue(close(r["summary"][2], base), c)
+            self.assertTrue(close(r["summary"][0], base * t))
+            self.assertTrue(close(r["summary"][3], base * (t - 1)))
+
+    def test_tna_tea_barrido(self):
+        casos = [(t, n) for t in (0, 5, 40, 120, 300) for n in (365, 52, 12, 4, 2, 1)]
+        for (t, n), r in zip(casos, lote([("tna-a-tea", dict(tna=t, frecuencia=n)) for t, n in casos])):
+            tea = (1 + t / 100 / n) ** n - 1
+            self.assertTrue(close(r["summary"][0], tea * 100))
+            self.assertTrue(close(r["summary"][1], ((1 + tea) ** (1 / 12) - 1) * 100))
+            self.assertTrue(close(r["summary"][2], ((1 + tea) ** (1 / 365) - 1) * 100))
+
+    def test_ahorro_barrido(self):
+        casos = [dict(meta=m, inicial=i, tna=t, meses=n) for m in (800000, 6000000) for i in (0, 150000) for t in (0, 12, 60) for n in (6, 12, 30, 60)]
+        for c, r in zip(casos, lote([("ahorro-meta", c) for c in casos])):
+            i = c["tna"] / 100 / 12
+            n = c["meses"]
+            aporte = (c["meta"] - c["inicial"]) / n if i == 0 else (c["meta"] - c["inicial"] * (1 + i) ** n) * i / ((1 + i) ** n - 1)
+            self.assertTrue(close(r["summary"][0], max(0, aporte)), c)
+            if aporte > 0:
+                self.assertTrue(close(r["rows"][-1]["saldo"], c["meta"]), c)
+
+    def test_tdee_barrido(self):
+        casos = [dict(sexo=s, edad=e, peso=p, altura=h, actividad=a, objetivo=o, proteina=2, grasaPct=30) for s in (0, 1) for e in (18, 45, 70) for p in (50, 95) for h in (155, 190) for a in (1.2, 1.9) for o in (-20, 0, 10)]
+        for c, r in zip(casos, lote([("tdee-macros", c) for c in casos])):
+            tmb = 10 * c["peso"] + 6.25 * c["altura"] - 5 * c["edad"] + (5 if c["sexo"] == 1 else -161)
+            kcal = tmb * c["actividad"] * (1 + c["objetivo"] / 100)
+            self.assertTrue(close(r["summary"][2], tmb))
+            self.assertTrue(close(r["summary"][0], kcal))
+            self.assertTrue(close(r["summary"][3], 2 * c["peso"]))
+            self.assertTrue(close(r["summary"][4], kcal * 0.30 / 9))
+            self.assertTrue(close(r["summary"][3] * 4 + r["summary"][4] * 9 + r["summary"][5] * 4, kcal))
+
+    def test_regla_de_tres_barrido(self):
+        vals = [(2.5, 7, 13.2, 3, 9), (40, 1.5, 0.3, 12, 0.75)]
+        for a, res_, b, a2, b2 in vals:
+            casos = [dict(tipo=t, a=a, resultado=res_, b=b, a2=a2, b2=b2) for t in (1, 2, 3, 4, 5)]
+            r = lote([("regla-de-tres", c) for c in casos])
+            esperado = [res_ * b / a, res_ * a / b, res_ * b / a * b2 / a2, res_ * b / a * a2 / b2, res_ * a / b * a2 / b2]
+            for got, want in zip(r, esperado):
+                self.assertTrue(close(got["summary"][0], want))
+
+    def test_consumo_y_descarga_barrido(self):
+        for p, q, h, d, pr in ((60, 3, 5.5, 28, 123.4), (2200, 1, 0.5, 31, 0), (4500, 2, 24, 30, 15.75)):
+            r = lote([("consumo-electrico", dict(potencia=p, cantidad=q, horas=h, dias=d, precio=pr, aumento=0))])[0]
+            kwh = p * q * h * d / 1000
+            self.assertTrue(close(r["summary"][0], kwh))
+            self.assertTrue(close(r["summary"][1], kwh * pr))
+            self.assertTrue(close(r["summary"][5], kwh * pr * 12))
+        for t, u, v, e in ((50, 1024, 300, 90), (700, 1, 20, 75), (2, 1048576, 1000, 100)):
+            r = lote([("tiempo-descarga", dict(tamano=t, unidad=u, velocidad=v, eficiencia=e))])[0]
+            self.assertTrue(close(r["summary"][1], t * u * 8 / (v * e / 100)))
+
+    def test_aurea_barrido(self):
+        phi = (1 + 5 ** 0.5) / 2
+        for tipo in (1, 2, 3):
+            for m in (0.5, 17.3, 5000):
+                r = lote([("proporcion-aurea", dict(medida=m, tipo=tipo, escala=4))])[0]["summary"]
+                a, b, tot = r[0], r[1], r[2]
+                self.assertTrue(close(a / b, phi))
+                self.assertTrue(close(tot, a + b))
+                self.assertTrue(close(r[3], a / 4))
+                self.assertTrue(close({1: a, 2: b, 3: tot}[tipo], m))
+
+    def test_hipoteca_diferencial_y_fijo(self):
+        # Si el tipo variable inicial es menor y el Euríbor no sube, el variable es más barato
+        r = lote([("hipoteca-fijo-vs-variable", dict(capital=180000, anios=20, tipoFijo=3.5, euribor=2.0, diferencial=0.5, variacion=0))])[0]["summary"]
+        self.assertEqual(r[5], "Tipo variable")
+        self.assertGreater(r[2], r[3])
+        r = lote([("hipoteca-fijo-vs-variable", dict(capital=180000, anios=20, tipoFijo=2.0, euribor=2.0, diferencial=0.5, variacion=0))])[0]["summary"]
+        self.assertEqual(r[5], "Tipo fijo")
+
+    def test_liquidacion_barrido(self):
+        casos = [dict(mejorSueldo=s_, anios=a, meses=m, diaDespido=dd, diasMes=dm, preaviso=p, diasSemestre=ds, diasAnio=da)
+                 for s_ in (900000, 2750000) for a in (0, 3, 5, 8, 15, 25) for m in (0, 3, 4, 11) for dd, dm in ((1, 31), (15, 30), (28, 28), (30, 30)) for p in (0, 1) for ds, da in ((0, 0), (100, 200))]
+        res = lote([("liquidacion-despido", c) for c in casos])
+        for c, r in zip(casos, res):
+            tm = c["anios"] * 12 + c["meses"]
+            sueldo = c["mejorSueldo"]
+            indem = sueldo * max(1, c["anios"] + (1 if c["meses"] > 3 else 0))
+            pre = (0.5 if tm < 3 else 1 if tm <= 60 else 2) * sueldo if c["preaviso"] == 1 else 0
+            integ = sueldo / c["diasMes"] * (c["diasMes"] - c["diaDespido"]) if c["preaviso"] == 1 and c["diaDespido"] < c["diasMes"] else 0
+            antig = c["anios"] + c["meses"] / 12
+            dias_vac = 14 if antig <= 5 else 21 if antig <= 10 else 28 if antig <= 20 else 35
+            vac = dias_vac * c["diasAnio"] / 365 * sueldo / 25
+            sac = sueldo / 2 * c["diasSemestre"] / 180 + (pre + integ + vac) / 12
+            haberes = sueldo / 30 * c["diaDespido"]
+            total = haberes + indem + pre + integ + vac + sac
+            self.assertTrue(close(r["summary"][0], total), c)
+            self.assertTrue(close(r["summary"][1], indem))
+            self.assertTrue(close(sum(x["importe"] for x in r["rows"]), total))
 
 
 if __name__ == "__main__":
