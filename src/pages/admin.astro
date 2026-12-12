@@ -21,29 +21,44 @@ const cobertura = porCategoria
   .map((c) => ({ ...c, faltan: max - c.total, pct: Math.round((c.total / max) * 100) }))
   .sort((a, b) => a.total - b.total);
 
-// Catálogo de ideas candidatas (se descartan las que ya existen por slug).
+// Catálogo de ideas candidatas. Se filtra solo en cada compilación: se descarta una idea si su slug ya existe
+// o si alguna de sus `claves` (palabras de slug) ya aparece en una calculadora publicada.
+const AR = 'Finanzas y Laboral Argentina';
+const MXES = 'Laboral y Finanzas México y España';
+const FIN = 'Finanzas e Inversiones';
+const HOGAR = 'Hogar, Construcción y Movilidad';
+const SALUD = 'Salud, Deporte y Utilidad Diaria';
 const ideas = [
-  { slug: 'calculadora-iva-argentina-monotributo', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Monotributo Argentina (categorías y cuota)', pais: 'Argentina' },
-  { slug: 'calculadora-vacaciones-argentina', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Vacaciones Pagas Argentina', pais: 'Argentina' },
-  { slug: 'calculadora-indemnizacion-art-245-argentina', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Indemnización por Antigüedad (art. 245 LCT)', pais: 'Argentina' },
-  { slug: 'calculadora-sueldo-neto-argentina', cat: 'Finanzas y Laboral Argentina', nombre: 'Calculadora de Sueldo Neto Argentina (aportes y retenciones)', pais: 'Argentina' },
-  { slug: 'calculadora-vacaciones-mexico', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Vacaciones y Prima Vacacional México', pais: 'México' },
-  { slug: 'calculadora-isr-sueldos-mexico', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de ISR sobre Sueldos México', pais: 'México' },
-  { slug: 'calculadora-ptu-mexico', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de PTU (reparto de utilidades) México', pais: 'México' },
-  { slug: 'calculadora-indemnizacion-despido-espana', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Indemnización por Despido España', pais: 'España' },
-  { slug: 'calculadora-paro-prestacion-desempleo-espana', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Prestación por Desempleo (paro) España', pais: 'España' },
-  { slug: 'calculadora-plusvalia-municipal-espana', cat: 'Laboral y Finanzas México y España', nombre: 'Calculadora de Plusvalía Municipal España', pais: 'España' },
-  { slug: 'calculadora-jubilacion-ahorro-retiro', cat: 'Finanzas e Inversiones', nombre: 'Calculadora de Ahorro para la Jubilación', pais: 'Global' },
-  { slug: 'calculadora-tir-van', cat: 'Finanzas e Inversiones', nombre: 'Calculadora de TIR y VAN', pais: 'Global' },
-  { slug: 'calculadora-dca-inversion-periodica', cat: 'Finanzas e Inversiones', nombre: 'Simulador de Inversión Periódica (DCA)', pais: 'Global' },
-  { slug: 'calculadora-cuota-prestamo-sistema-aleman', cat: 'Finanzas e Inversiones', nombre: 'Calculadora de Préstamo Sistema Alemán', pais: 'Global' },
-  { slug: 'calculadora-agua-diaria-hidratacion', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Hidratación Diaria', pais: 'Global' },
-  { slug: 'calculadora-propina-dividir-cuenta', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Propina y División de Cuenta', pais: 'Global' },
-  { slug: 'calculadora-peso-ideal', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Peso Ideal', pais: 'Global' },
-  { slug: 'calculadora-combustible-costo-viaje', cat: 'Salud, Deporte y Utilidad Diaria', nombre: 'Calculadora de Costo de Combustible por Viaje', pais: 'Global' },
+  { slug: 'calculadora-sueldo-neto-argentina', claves: ['sueldo'], cat: AR, nombre: 'Calculadora de Sueldo Neto Argentina (aportes y retenciones)', pais: 'Argentina' },
+  { slug: 'calculadora-jubilacion-anses-haber', claves: ['jubilacion', 'anses'], cat: AR, nombre: 'Calculadora de Haber Jubilatorio ANSES', pais: 'Argentina' },
+  { slug: 'calculadora-bienes-personales-argentina', claves: ['bienes-personales'], cat: AR, nombre: 'Calculadora de Bienes Personales Argentina', pais: 'Argentina' },
+  { slug: 'calculadora-credito-hipotecario-uva-argentina', claves: ['hipotecario'], cat: AR, nombre: 'Calculadora de Crédito Hipotecario UVA Argentina', pais: 'Argentina' },
+  { slug: 'calculadora-infonavit-credito-mexico', claves: ['infonavit'], cat: MXES, nombre: 'Calculadora de Crédito Infonavit México', pais: 'México' },
+  { slug: 'calculadora-liquidacion-despido-mexico', claves: ['despido-mexico'], cat: MXES, nombre: 'Calculadora de Indemnización por Despido México (3 meses y 20 días)', pais: 'México' },
+  { slug: 'calculadora-ptu-reparto-utilidades-mexico', claves: ['ptu'], cat: MXES, nombre: 'Calculadora de PTU (reparto de utilidades) México', pais: 'México' },
+  { slug: 'calculadora-cuotas-imss-patronales-mexico', claves: ['patronales'], cat: MXES, nombre: 'Calculadora de Cuotas IMSS Obrero-Patronales México', pais: 'México' },
+  { slug: 'calculadora-paro-prestacion-desempleo-espana', claves: ['paro', 'desempleo'], cat: MXES, nombre: 'Calculadora de Prestación por Desempleo (paro) España', pais: 'España' },
+  { slug: 'calculadora-plusvalia-municipal-espana', claves: ['plusvalia'], cat: MXES, nombre: 'Calculadora de Plusvalía Municipal España', pais: 'España' },
+  { slug: 'calculadora-itp-impuesto-compra-vivienda-espana', claves: ['itp'], cat: MXES, nombre: 'Calculadora de ITP e Impuestos de Compra de Vivienda España', pais: 'España' },
+  { slug: 'calculadora-indemnizacion-despido-espana', claves: ['despido-espana'], cat: MXES, nombre: 'Calculadora de Indemnización por Despido España', pais: 'España' },
+  { slug: 'calculadora-tir-van-flujos-de-caja', claves: ['tir', 'van'], cat: FIN, nombre: 'Calculadora de TIR y VAN de flujos de caja', pais: 'Global' },
+  { slug: 'calculadora-independencia-financiera-fire', claves: ['fire'], cat: FIN, nombre: 'Calculadora de Independencia Financiera (FIRE)', pais: 'Global' },
+  { slug: 'calculadora-tarjeta-credito-pago-minimo', claves: ['tarjeta-credito'], cat: FIN, nombre: 'Calculadora de Deuda de Tarjeta de Crédito y Pago Mínimo', pais: 'Global' },
+  { slug: 'calculadora-bonos-yield-to-maturity', claves: ['bonos'], cat: FIN, nombre: 'Calculadora de Bonos y Rendimiento al Vencimiento (YTM)', pais: 'Global' },
+  { slug: 'calculadora-hormigon-losa-m3', claves: ['hormigon'], cat: HOGAR, nombre: 'Calculadora de Hormigón para Losas y Contrapisos (m³)', pais: 'Global' },
+  { slug: 'calculadora-pisos-ceramicos-revestimientos-m2', claves: ['ceramicos', 'revestimientos'], cat: HOGAR, nombre: 'Calculadora de Pisos y Revestimientos por m²', pais: 'Global' },
+  { slug: 'calculadora-seccion-cable-electrico-mm2', claves: ['cable'], cat: HOGAR, nombre: 'Calculadora de Sección de Cable Eléctrico (mm²)', pais: 'Global' },
+  { slug: 'calculadora-costo-total-propiedad-auto', claves: ['propiedad'], cat: HOGAR, nombre: 'Calculadora de Costo Total de Tener un Auto', pais: 'Global' },
+  { slug: 'calculadora-calorias-quemadas-ejercicio-met', claves: ['quemadas'], cat: SALUD, nombre: 'Calculadora de Calorías Quemadas por Ejercicio (MET)', pais: 'Global' },
+  { slug: 'calculadora-grasa-corporal-navy', claves: ['grasa'], cat: SALUD, nombre: 'Calculadora de Grasa Corporal (método Navy)', pais: 'Global' },
+  { slug: 'calculadora-fecha-probable-parto-embarazo', claves: ['embarazo', 'parto'], cat: SALUD, nombre: 'Calculadora de Fecha Probable de Parto y Semanas de Embarazo', pais: 'Global' },
+  { slug: 'calculadora-propina-dividir-cuenta', claves: ['propina'], cat: SALUD, nombre: 'Calculadora de Propina y División de Cuenta', pais: 'Global' },
+  { slug: 'calculadora-ciclos-de-sueno', claves: ['sueno'], cat: SALUD, nombre: 'Calculadora de Ciclos de Sueño y Hora de Dormir', pais: 'Global' },
 ];
 const existentes = new Set(calculadoras.map((c) => c.slug));
-const faltantes = ideas.filter((i) => !existentes.has(i.slug));
+const palabras = new Set(calculadoras.flatMap((c) => c.slug.split('-')));
+const hayClave = (i) => i.claves.some((k) => k.split('-').every((w) => palabras.has(w)));
+const faltantes = ideas.filter((i) => !existentes.has(i.slug) && !hayClave(i));
 // Lote sugerido: round-robin empezando por las categorías con menos calculadoras.
 const colas = cobertura.map((c) => faltantes.filter((i) => i.cat === c.nombre));
 const lote = [];

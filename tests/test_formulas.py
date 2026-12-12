@@ -936,5 +936,803 @@ class TestLote1Cruce(unittest.TestCase):
             self.assertTrue(close(sum(x["importe"] for x in r["rows"]), total))
 
 
+# =====================================================================
+# LOTE 2 — referencias independientes en Python
+# =====================================================================
+def hms_py(seg):
+    t = math.floor(seg + 0.5)
+    h, m, s = t // 3600, t % 3600 // 60, t % 60
+    return f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
+
+
+def ref_amort(saldo, tna, n, pago, modo):
+    """Intereses totales (sin y con pago anticipado) y cuotas restantes, por fórmula cerrada del saldo."""
+    i = tna / 1200
+    cuota = ref_pmt(saldo, tna, n)
+    base = cuota * n - saldo
+    s2 = saldo - min(pago, saldo)
+    if modo == 2:
+        if s2 <= 0:
+            return base, 0, 0, 0
+        c2 = ref_pmt(s2, tna, n)
+        return base, c2 * n - s2, n, c2
+    if s2 <= 0:
+        return base, 0, 0, cuota
+    if i == 0:
+        k = math.ceil(s2 / cuota - 1e-9)
+        pagado = cuota * (k - 1) + (s2 - cuota * (k - 1))
+    else:
+        k = math.ceil(math.log(cuota / (cuota - s2 * i)) / math.log(1 + i) - 1e-9)
+        b_prev = s2 * (1 + i) ** (k - 1) - cuota * ((1 + i) ** (k - 1) - 1) / i
+        pagado = cuota * (k - 1) + b_prev * (1 + i)
+    return base, pagado - s2, k, cuota
+
+
+ISR_MX = [(0.01, 0, 1.92), (844.6, 16.21, 6.4), (7168.52, 420.95, 10.88), (12598.03, 1011.68, 16), (14644.65, 1339.14, 17.92),
+          (17533.65, 1856.84, 21.36), (35362.84, 5665.16, 23.52), (55736.69, 10457.09, 30), (106410.51, 25659.23, 32),
+          (141880.67, 37009.69, 34), (425642.0, 133488.54, 35)]
+
+
+def ref_isr(ingreso, act=0.0):
+    f = 1 + act / 100
+    fila = [t for t in ISR_MX if ingreso >= t[0] * f]
+    if not fila:
+        return 0.0
+    lim, cuota, tasa = fila[-1]
+    return cuota * f + (ingreso - lim * f) * tasa / 100
+
+
+IMSS_TABLA = [(1.0, 80.0, 0.563), (1.25, 77.11, 0.814), (1.5, 58.18, 1.178), (1.75, 49.23, 1.43), (2.0, 42.67, 1.615), (2.25, 37.65, 1.756),
+              (2.5, 33.68, 1.868), (2.75, 30.48, 1.958), (3.0, 27.83, 2.033), (3.25, 25.6, 2.096), (3.5, 23.7, 2.149), (3.75, 22.07, 2.195),
+              (4.0, 20.65, 2.235), (4.25, 19.39, 2.271), (4.5, 18.29, 2.302), (4.75, 17.3, 2.33), (5.0, 16.41, 2.355), (5.25, 15.61, 2.377),
+              (5.5, 14.88, 2.398), (5.75, 14.22, 2.417), (6.0, 13.62, 2.434), (math.inf, 13.0, 2.45)]
+
+
+def ref_imss(edad, semanas, salario, uma, conyuge=0, hijos=0):
+    sal = min(salario, 25 * uma)
+    _, basica, inc = next(g for g in IMSS_TABLA if sal / uma <= g[0])
+    exceso = max(0, semanas - 500)
+    anios = exceso // 52 + (1 if exceso % 52 >= 27 else 0.5 if exceso % 52 >= 13 else 0)
+    factor = {60: 75, 61: 80, 62: 85, 63: 90, 64: 95, 65: 100}[edad]
+    base = sal * 30.4 * (basica + inc * anios) / 100 * factor / 100 if semanas >= 500 else 0
+    return base, base * (conyuge * 0.15 + hijos * 0.1), anios
+
+
+MONO_BASE = [10277988.13, 15058447.71, 21113696.52, 26212853.42, 30833964.37, 38642048.36, 46211109.37, 70113407.33, 78479211.62, 89872640.3, 108357084.05]
+
+
+class TestLote2ValoresConocidos(unittest.TestCase):
+    """Valores verificables a mano para las 25 calculadoras del lote 2."""
+
+    def test_interes_simple_vs_compuesto(self):
+        r = lote([("interes-simple-vs-compuesto", dict(capital=1000, tasa=10, anios=2, frecuencia=1))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 1200)
+        self.assertAlmostEqual(r[2], 1210)
+        self.assertAlmostEqual(r[0], 10)
+        self.assertAlmostEqual(r[5], 10)
+        # tasa efectiva con capitalización mensual
+        r = lote([("interes-simple-vs-compuesto", dict(capital=1000, tasa=12, anios=1, frecuencia=12))])[0]["summary"]
+        self.assertAlmostEqual(r[2], 1126.8250301, places=4)
+        self.assertAlmostEqual(r[5], 12.6825030, places=4)
+
+    def test_amortizacion_tasa_cero(self):
+        r = lote([("amortizacion-anticipada", dict(saldo=1200, tna=0, cuotas=12, pago=300, modo=1))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 100)
+        self.assertEqual(r[3], 9)  # misma cuota de 100, saldo 900
+        self.assertAlmostEqual(r[0], 0)
+        r = lote([("amortizacion-anticipada", dict(saldo=1200, tna=0, cuotas=12, pago=300, modo=2))])[0]["summary"]
+        self.assertAlmostEqual(r[2], 75)
+        self.assertEqual(r[3], 12)
+
+    def test_amortizacion_total_y_cero(self):
+        r = lote([("amortizacion-anticipada", dict(saldo=50000, tna=12, cuotas=60, pago=0, modo=1))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 0, places=4)
+        self.assertEqual(r[3], 60)
+        r = lote([("amortizacion-anticipada", dict(saldo=50000, tna=12, cuotas=60, pago=50000, modo=1))])[0]["summary"]
+        self.assertAlmostEqual(r[6], 0)
+        self.assertEqual(r[3], 0)
+        self.assertAlmostEqual(r[0], r[5])  # se ahorran todos los intereses
+
+    def test_dca_precio_constante(self):
+        r = lote([("simulador-dca", dict(aporte=100, anios=1, precio=50, crecimiento=0, oscilacion=0))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 1200)
+        self.assertAlmostEqual(r[0], 1200)  # 24 unidades × 50
+        self.assertAlmostEqual(r[4], 50)
+        self.assertAlmostEqual(r[7], 0)
+
+    def test_dca_precio_creciente(self):
+        # Sin oscilación: precio final = P0 × (1+g)^años; DCA rinde menos que la inversión única
+        r = lote([("simulador-dca", dict(aporte=100, anios=2, precio=100, crecimiento=10, oscilacion=0))])[0]["summary"]
+        self.assertAlmostEqual(r[5], 121.0)
+        self.assertLess(r[0], r[6])
+        self.assertAlmostEqual(r[6], 2400 / 100 * 121.0)
+
+    def test_dividendos(self):
+        r = lote([("dividendos-yield", dict(acciones=100, precio=50, dividendo=2, crecDiv=0, crecPrecio=0, retencion=0, anios=1, reinvertir=0))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 4.0)
+        self.assertAlmostEqual(r[1], 200)
+        self.assertAlmostEqual(r[3], 200 / 12)
+        self.assertAlmostEqual(r[6], 5000)
+        # reinversión a precio constante: 100 → 100 + 170/50 acciones
+        r = lote([("dividendos-yield", dict(acciones=100, precio=50, dividendo=2, crecDiv=0, crecPrecio=0, retencion=15, anios=1, reinvertir=1))])[0]["summary"]
+        self.assertAlmostEqual(r[2], 170)
+        self.assertAlmostEqual(r[5], 103.4)
+
+    def test_punto_equilibrio(self):
+        r = lote([("punto-equilibrio", dict(costosFijos=5000, precio=50, costoVariable=30, unidades=400, utilidadObjetivo=2000))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 250)
+        self.assertAlmostEqual(r[1], 12500)
+        self.assertAlmostEqual(r[2], 20)
+        self.assertAlmostEqual(r[3], 40)
+        self.assertAlmostEqual(r[4], 3000)
+        self.assertAlmostEqual(r[5], 37.5)
+        self.assertAlmostEqual(r[6], 350)
+
+    def test_punto_equilibrio_inviable(self):
+        r = lote([("punto-equilibrio", dict(costosFijos=5000, precio=30, costoVariable=30, unidades=400, utilidadObjetivo=0))])[0]["summary"]
+        self.assertIsNone(r[0])  # NaN → null en JSON
+        self.assertIsNone(r[6])
+        self.assertAlmostEqual(r[4], -5000)
+
+    def test_monotributo_categorias(self):
+        base = dict(tipo=2, categoriaActual=1, topeK=MONO_BASE[10], crecimiento=0, cuotaActual=0, cuotaNueva=0)
+        res = lote([("recategorizacion-monotributo", dict(base, facturacion=f)) for f in (10000000, MONO_BASE[0], MONO_BASE[0] + 0.01, MONO_BASE[7], MONO_BASE[10], MONO_BASE[10] + 1)])
+        self.assertEqual([r["summary"][0] for r in res], ["Categoría A", "Categoría A", "Categoría B", "Categoría H", "Categoría K", "Régimen general"])
+        self.assertAlmostEqual(res[0]["summary"][3], MONO_BASE[0] - 10000000, places=2)
+
+    def test_monotributo_servicios_tope_h(self):
+        base = dict(categoriaActual=1, topeK=MONO_BASE[10], crecimiento=0, cuotaActual=0, cuotaNueva=0)
+        s = lote([("recategorizacion-monotributo", dict(base, tipo=1, facturacion=80000000))])[0]["summary"]
+        b = lote([("recategorizacion-monotributo", dict(base, tipo=2, facturacion=80000000))])[0]["summary"]
+        self.assertEqual(s[0], "Régimen general")
+        self.assertEqual(b[0], "Categoría J")
+
+    def test_monotributo_reescala_y_proyeccion(self):
+        # Con tope K duplicado, todos los topes se duplican
+        r = lote([("recategorizacion-monotributo", dict(facturacion=MONO_BASE[0] * 2, tipo=2, categoriaActual=1, topeK=MONO_BASE[10] * 2, crecimiento=0, cuotaActual=100, cuotaNueva=250))])[0]["summary"]
+        self.assertEqual(r[0], "Categoría A")
+        self.assertAlmostEqual(r[2], MONO_BASE[0] * 2, places=2)
+        self.assertAlmostEqual(r[6], 150 * 12)
+        # proyección: sin crecimiento = facturación
+        self.assertAlmostEqual(r[4], MONO_BASE[0] * 2)
+        g = lote([("recategorizacion-monotributo", dict(facturacion=1200, tipo=2, categoriaActual=1, topeK=MONO_BASE[10], crecimiento=10, cuotaActual=0, cuotaNueva=0))])[0]["summary"]
+        self.assertAlmostEqual(g[4], 100 * sum(1.1 ** k for k in range(1, 13)))
+
+    def test_cuotas_vs_contado(self):
+        r = lote([("cuotas-vs-contado", dict(precio=1200, cuotas=2, descuento=0, tasaMensual=100, primerPago=0))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 900)  # 600 + 600/2
+        self.assertEqual(r[0], "Pagar en cuotas")
+        self.assertAlmostEqual(r[4], 25)
+        r = lote([("cuotas-vs-contado", dict(precio=1000, cuotas=6, descuento=10, tasaMensual=0, primerPago=1))])[0]["summary"]
+        self.assertEqual(r[0], "Pagar de contado")
+        self.assertAlmostEqual(r[3], -100)
+        r = lote([("cuotas-vs-contado", dict(precio=1000, cuotas=6, descuento=0, tasaMensual=0, primerPago=0))])[0]["summary"]
+        self.assertEqual(r[0], "Es indiferente")
+
+    def test_vacaciones(self):
+        r = lote([("vacaciones-proporcionales", dict(sueldo=25000, antiguedad=4, diasTrabajados=365, gozados=0, modo=1))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 14)
+        self.assertAlmostEqual(r[3], 1000)
+        self.assertAlmostEqual(r[0], 14000)
+        self.assertAlmostEqual(r[5], 14000 / 12)
+        r = lote([("vacaciones-proporcionales", dict(sueldo=25000, antiguedad=4, diasTrabajados=100, gozados=2, modo=2))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 5)  # 1 día cada 20 trabajados
+        self.assertAlmostEqual(r[2], 3)
+        r = lote([("vacaciones-proporcionales", dict(sueldo=25000, antiguedad=4, diasTrabajados=183, gozados=20, modo=2))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 14)
+        self.assertAlmostEqual(r[2], 0)  # los gozados superan lo que corresponde
+        self.assertAlmostEqual(r[0], 0)
+
+    def test_vacaciones_tramos_de_antiguedad(self):
+        res = lote([("vacaciones-proporcionales", dict(sueldo=25000, antiguedad=a, diasTrabajados=365, gozados=0, modo=1)) for a in (0, 5, 5.5, 10, 10.5, 20, 21)])
+        self.assertEqual([r["summary"][4] for r in res], [14, 14, 21, 21, 28, 28, 35])
+
+    def test_art245(self):
+        base = dict(mejorSueldo=1000000, meses=0, promedioConvenio=200000, multiplicador=3, aplicarTope=1, pisoPct=67)
+        r = lote([("indemnizacion-art-245", dict(base, anios=3))])[0]["summary"]
+        self.assertAlmostEqual(r[2], 600000)
+        self.assertAlmostEqual(r[1], 670000)  # el piso del 67 % supera al tope
+        self.assertAlmostEqual(r[0], 2010000)
+        self.assertAlmostEqual(r[5], 3000000 - 2010000)
+        r = lote([("indemnizacion-art-245", dict(base, anios=3, aplicarTope=0))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 3000000)
+        self.assertAlmostEqual(r[4], 100)
+        r = lote([("indemnizacion-art-245", dict(base, anios=3, promedioConvenio=500000))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 1000000)  # el tope (1,5 M) no limita
+
+    def test_art245_fraccion_y_minimo(self):
+        base = dict(mejorSueldo=100000, promedioConvenio=1000000, multiplicador=3, aplicarTope=1, pisoPct=67)
+        res = lote([("indemnizacion-art-245", dict(base, anios=a, meses=m)) for a, m in ((2, 3), (2, 4), (0, 2), (0, 0))])
+        self.assertEqual([r["summary"][3] for r in res], [2, 3, 1, 1])
+        self.assertAlmostEqual(res[2]["summary"][0], 100000)
+
+    def test_dolar_tarjeta(self):
+        r = lote([("dolar-tarjeta", dict(usd=100, cotizacion=1000, iva=21, percGanancias=30, otros=0))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 151000)
+        self.assertAlmostEqual(r[1], 1510)
+        self.assertAlmostEqual(r[2], 51)
+        self.assertAlmostEqual(r[3], 51000)
+        self.assertAlmostEqual(r[4], 30000)
+        self.assertAlmostEqual(r[5], 121000)
+
+    def test_isr_mensual(self):
+        base = dict(actualizacion=0, subsidioMonto=536.22, subsidioLimite=11492.66, aplicarSubsidio=1)
+        res = lote([("isr-mensual-mexico", dict(base, ingreso=i)) for i in (5000, 25000, 11492.66, 11492.67)])
+        # 5.000: 16,21 + (5.000 − 844,60) × 6,4 % = 282,1 → el subsidio lo supera
+        self.assertAlmostEqual(res[0]["summary"][1], 16.21 + (5000 - 844.6) * 0.064, places=6)
+        self.assertAlmostEqual(res[0]["summary"][0], 0)
+        self.assertAlmostEqual(res[0]["summary"][3], 536.22 - res[0]["summary"][1], places=6)
+        self.assertAlmostEqual(res[1]["summary"][1], 1856.84 + (25000 - 17533.65) * 0.2136, places=6)
+        self.assertAlmostEqual(res[1]["summary"][2], 0)
+        self.assertGreater(res[2]["summary"][2], 0)  # en el límite todavía aplica
+        self.assertEqual(res[3]["summary"][2], 0)
+
+    def test_isr_borde_de_tramo(self):
+        r = lote([("isr-mensual-mexico", dict(ingreso=844.59, actualizacion=0, subsidioMonto=0, subsidioLimite=0, aplicarSubsidio=0))])[0]["summary"]
+        self.assertAlmostEqual(r[1], (844.59 - 0.01) * 0.0192, places=6)  # excedente sobre el límite inferior
+        r = lote([("isr-mensual-mexico", dict(ingreso=844.6, actualizacion=0, subsidioMonto=0, subsidioLimite=0, aplicarSubsidio=0))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 16.21)
+        self.assertAlmostEqual(r[6], 6.4)
+        r = lote([("isr-mensual-mexico", dict(ingreso=0, actualizacion=0, subsidioMonto=0, subsidioLimite=0, aplicarSubsidio=0))])[0]["summary"]
+        self.assertEqual(r[0], 0)
+
+    def test_pension_imss(self):
+        # 1 UMA de salario → 80 % de cuantía; 500 semanas → sin incrementos; 65 años → 100 %
+        r = lote([("pension-imss", dict(edad=65, semanas=500, salario=100, uma=100, conyuge=0, hijos=0))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 100 * 30.4 * 0.8)
+        self.assertEqual(r[6], "Sí")
+        r = lote([("pension-imss", dict(edad=65, semanas=499, salario=100, uma=100, conyuge=1, hijos=2))])[0]["summary"]
+        self.assertEqual(r[0], 0)
+        self.assertEqual(r[6], "No")
+        r = lote([("pension-imss", dict(edad=60, semanas=500, salario=100, uma=100, conyuge=1, hijos=2))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 100 * 30.4 * 0.8 * 0.75)
+        self.assertAlmostEqual(r[2], r[1] * 0.35)
+        self.assertAlmostEqual(r[0], r[1] * 1.35)
+
+    def test_pension_imss_fracciones_y_grupos(self):
+        res = lote([("pension-imss", dict(edad=65, semanas=500 + e, salario=100, uma=100, conyuge=0, hijos=0)) for e in (12, 13, 26, 27, 51, 52, 65)])
+        self.assertEqual([r["summary"][5] for r in res], [0, 0.5, 0.5, 1, 1, 1, 1.5])
+        res = lote([("pension-imss", dict(edad=65, semanas=500, salario=s, uma=100, conyuge=0, hijos=0)) for s in (125, 125.01, 600.01, 2500, 9999)])
+        self.assertAlmostEqual(res[0]["summary"][1], 125 * 30.4 * 0.7711)
+        self.assertAlmostEqual(res[1]["summary"][1], 125.01 * 30.4 * 0.5818)
+        self.assertAlmostEqual(res[2]["summary"][1], 600.01 * 30.4 * 0.13)  # más de 6 UMA
+        self.assertAlmostEqual(res[4]["summary"][1], res[3]["summary"][1])  # tope de 25 UMA
+
+    def test_pagas_extras(self):
+        r = lote([("pagas-extras-espana", dict(brutoAnual=28000, pagas=14, irpf=15, ss=6.5))])[0]
+        s = r["summary"]
+        self.assertAlmostEqual(s[0], 28000 / 12)
+        self.assertAlmostEqual(s[1], 2000)
+        self.assertAlmostEqual(s[2], 2000)
+        self.assertAlmostEqual(s[3], 28000 / 12 * 0.785)
+        self.assertAlmostEqual(s[4], 2000 * 0.785)
+        self.assertAlmostEqual(s[5], 4000 * 0.785)
+        meses = {x["mes"]: x["sin"] for x in r["rows"]}
+        self.assertAlmostEqual(meses["Jun"], 4000 * 0.785)
+        self.assertAlmostEqual(meses["Dic"], 4000 * 0.785)
+        self.assertAlmostEqual(meses["Mar"], 2000 * 0.785)
+
+    def test_pagas_extras_otras_modalidades(self):
+        for pagas in (12, 13, 14, 15):
+            r = lote([("pagas-extras-espana", dict(brutoAnual=30000, pagas=pagas, irpf=10, ss=5))])[0]
+            self.assertAlmostEqual(sum(x["sin"] for x in r["rows"]), 30000 * 0.85)
+            self.assertAlmostEqual(sum(x["con"] for x in r["rows"]), 30000 * 0.85)
+        r = lote([("pagas-extras-espana", dict(brutoAnual=30000, pagas=12, irpf=10, ss=5))])[0]["summary"]
+        self.assertAlmostEqual(r[0], r[1])
+        self.assertEqual(r[2], 0)
+
+    def test_hipoteca_carencia(self):
+        r = lote([("hipoteca-carencia", dict(capital=120000, anios=10, tipo=12, carencia=12))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 1200)
+        self.assertAlmostEqual(r[1], ref_pmt(120000, 12, 108))
+        self.assertAlmostEqual(r[2], ref_pmt(120000, 12, 120))
+        self.assertAlmostEqual(r[4], 1200 * 12 + ref_pmt(120000, 12, 108) * 108 - 120000)
+        self.assertGreater(r[6], 0)
+        r = lote([("hipoteca-carencia", dict(capital=120000, anios=10, tipo=12, carencia=0))])[0]
+        self.assertAlmostEqual(r["summary"][6], 0, places=4)
+        self.assertAlmostEqual(r["rows"][-1]["saldo"], 0, places=4)
+
+    def test_hipoteca_carencia_tipo_cero(self):
+        r = lote([("hipoteca-carencia", dict(capital=120000, anios=10, tipo=0, carencia=24))])[0]["summary"]
+        self.assertEqual(r[0], 0)
+        self.assertAlmostEqual(r[1], 120000 / 96)
+        self.assertAlmostEqual(r[6], 0)
+
+    def test_rentabilidad_alquiler(self):
+        r = lote([("rentabilidad-alquiler", dict(precio=100000, gastosCompra=10, reforma=0, alquiler=500, mesesVacio=0, gastosAnuales=0, impuesto=0))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 6.0)
+        self.assertAlmostEqual(r[3], 110000)
+        self.assertAlmostEqual(r[0], 6000 / 110000 * 100)
+        self.assertAlmostEqual(r[2], r[0])
+        self.assertAlmostEqual(r[5], 110000 / 6000)
+        r = lote([("rentabilidad-alquiler", dict(precio=100000, gastosCompra=0, reforma=0, alquiler=500, mesesVacio=12, gastosAnuales=1000, impuesto=20))])[0]["summary"]
+        self.assertAlmostEqual(r[4], -1000)
+        self.assertIsNone(r[5])
+        self.assertAlmostEqual(r[2], r[0])  # sin impuesto sobre pérdidas
+
+    def test_materiales(self):
+        # Sin junta, ladrillo 20 × 10 × 10: 50 por m² y no queda mortero
+        r = lote([("materiales-muro", dict(area=10, largo=20, alto=10, espesor=10, junta=0, arena=3, desperdicio=0))])[0]["summary"]
+        self.assertAlmostEqual(r[5], 50)
+        self.assertEqual(r[0], 500)
+        self.assertAlmostEqual(r[3], 0, places=9)
+        self.assertEqual(r[1], 0)
+        # desperdicio: 500 × 1,1 = 550 ladrillos
+        r = lote([("materiales-muro", dict(area=10, largo=20, alto=10, espesor=10, junta=0, arena=3, desperdicio=10))])[0]["summary"]
+        self.assertEqual(r[0], 550)
+
+    def test_materiales_mezcla(self):
+        # Con junta de 1 cm: referencia a mano
+        n = 1 / (0.21 * 0.11)
+        mortero = 0.10 - n * (0.20 * 0.10 * 0.10)
+        seco = mortero * 1.3
+        r = lote([("materiales-muro", dict(area=1, largo=20, alto=10, espesor=10, junta=1, arena=3, desperdicio=0))])[0]["summary"]
+        self.assertAlmostEqual(r[3], mortero)
+        self.assertAlmostEqual(r[2], seco * 3 / 4)
+        self.assertAlmostEqual(r[4], seco / 4 * 1440)
+        self.assertEqual(r[1], math.ceil(seco / 4 * 1440 / 50 - 1e-9))
+
+    def test_pintura(self):
+        r = lote([("litros-pintura", dict(largo=4, ancho=3, alto=2.5, aberturas=5, techo=1, manos=2, rendimiento=10, desperdicio=0, lata=4, precio=100))])[0]["summary"]
+        self.assertAlmostEqual(r[2], 42)  # 35 − 5 + 12
+        self.assertAlmostEqual(r[0], 8.4)
+        self.assertAlmostEqual(r[3], 4.2)
+        self.assertEqual(r[1], 3)
+        self.assertAlmostEqual(r[4], 3.6)
+        self.assertAlmostEqual(r[5], 1200)
+        r = lote([("litros-pintura", dict(largo=4, ancho=3, alto=2.5, aberturas=5, techo=0, manos=1, rendimiento=10, desperdicio=10, lata=1, precio=0))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 3.3)
+        self.assertEqual(r[1], 4)
+
+    def test_pintura_latas_exactas(self):
+        # 8 litros exactos con latas de 4 → 2 latas (no 3)
+        r = lote([("litros-pintura", dict(largo=4, ancho=4, alto=2.5, aberturas=0, techo=0, manos=2, rendimiento=10, desperdicio=0, lata=4, precio=0))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 8.0)
+        self.assertEqual(r[1], 2)
+
+    def test_frigorias(self):
+        r = lote([("frigorias-btu", dict(largo=4, ancho=3, alto=2.5, clima=50, sol=1, personas=2, equipos=0))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 1500)
+        self.assertAlmostEqual(r[1], 1500 * 3.968)
+        self.assertAlmostEqual(r[2], 1500 * 0.001163)
+        self.assertEqual(r[3], 1500)
+        r = lote([("frigorias-btu", dict(largo=4, ancho=3, alto=2.5, clima=50, sol=1, personas=4, equipos=500))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 1500 + 250 + 430)
+        self.assertEqual(r[3], 2250)
+        r = lote([("frigorias-btu", dict(largo=30, ancho=30, alto=6, clima=60, sol=1.2, personas=1, equipos=0))])[0]["summary"]
+        self.assertEqual(r[3], 389000)  # supera el catálogo: se redondea al millar
+
+    def test_combustible(self):
+        r = lote([("combustible-viaje", dict(distancia=100, tramos=1, consumo=8, precio=100, peajes=50, personas=2, viajes=3))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 8)
+        self.assertAlmostEqual(r[2], 800)
+        self.assertAlmostEqual(r[0], 850)
+        self.assertAlmostEqual(r[3], 425)
+        self.assertAlmostEqual(r[4], 8.5)
+        self.assertAlmostEqual(r[5], 2550)
+        r = lote([("combustible-viaje", dict(distancia=100, tramos=2, consumo=8, precio=100, peajes=50, personas=1, viajes=1))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 2 * 850)
+
+    def test_solar(self):
+        r = lote([("dimensionador-solar", dict(consumoMensual=300, hsp=5, rendimiento=80, panelW=500, autonomia=1, dod=50, bateriaKwh=5, picoKw=3.2))])[0]["summary"]
+        self.assertEqual(r[0], 5)  # 2,5 kWp exactos → 5 paneles
+        self.assertAlmostEqual(r[1], 2.5)
+        self.assertAlmostEqual(r[2], 300)
+        self.assertAlmostEqual(r[3], 100)
+        self.assertAlmostEqual(r[5], 20)
+        self.assertEqual(r[4], 4)
+        self.assertAlmostEqual(r[6], 4.0)
+
+    def test_karvonen(self):
+        r = lote([("karvonen-zonas", dict(edad=40, reposo=60, formula=1, fcMaxMedida=0))])[0]
+        self.assertEqual(r["summary"][0], 180)
+        self.assertEqual(r["summary"][1], 120)
+        z = r["rows"]
+        self.assertEqual((z[0]["min"], z[0]["max"]), (120, 132))
+        self.assertEqual((z[4]["min"], z[4]["max"]), (168, 180))
+        t = lote([("karvonen-zonas", dict(edad=40, reposo=60, formula=2, fcMaxMedida=0))])[0]["summary"]
+        self.assertAlmostEqual(t[0], 180)
+        m = lote([("karvonen-zonas", dict(edad=40, reposo=60, formula=1, fcMaxMedida=190))])[0]["summary"]
+        self.assertEqual(m[0], 190)
+        self.assertEqual(m[1], 130)
+
+    def test_hidratacion(self):
+        r = lote([("hidratacion-diaria", dict(peso=70, minutos=0, clima=1))])[0]["summary"]
+        self.assertAlmostEqual(r[0], 2.45)
+        self.assertAlmostEqual(r[3], 9.8)
+        self.assertAlmostEqual(r[4], 4.9)
+        r = lote([("hidratacion-diaria", dict(peso=70, minutos=60, clima=1.2))])[0]
+        self.assertAlmostEqual(r["summary"][0], 2.45 * 1.2 + 0.72)
+        self.assertAlmostEqual(sum(x["litros"] for x in r["rows"]), r["summary"][0])
+
+    def test_ritmo_carrera(self):
+        r = lote([("ritmo-carrera", dict(distancia=10, horas=0, minutos=50, segundos=0))])[0]
+        self.assertEqual(r["summary"][0], "5:00")
+        self.assertAlmostEqual(r["summary"][1], 12.0)
+        self.assertEqual(r["summary"][2], "50:00")
+        self.assertEqual(r["summary"][3], "25:00")
+        self.assertEqual(r["summary"][4], "50:00")
+        r5, r10, rm, rM = r["rows"]
+        self.assertAlmostEqual(r10["segRiegel"], 3000)  # misma distancia: sin fatiga extra
+        self.assertAlmostEqual(rm["segRiegel"], 3000 * (21.0975 / 10) ** 1.06)
+        self.assertAlmostEqual(rM["segConstante"], 300 * 42.195)
+        r = lote([("ritmo-carrera", dict(distancia=5, horas=0, minutos=40, segundos=0))])[0]["summary"]
+        self.assertEqual(r[0], "8:00")
+        self.assertEqual(r[4], "1:20:00")
+
+    def test_horas_extra(self):
+        r = lote([("horas-extra", dict(sueldo=200000, divisor=200, dias=22, horasDia=8, he50=10, he100=5, rec50=50, rec100=100))])[0]["summary"]
+        self.assertAlmostEqual(r[1], 1000)
+        self.assertAlmostEqual(r[2], 1500)
+        self.assertAlmostEqual(r[3], 2000)
+        self.assertAlmostEqual(r[4], 25000)
+        self.assertAlmostEqual(r[0], 225000)
+        self.assertAlmostEqual(r[5], 22 * 8 + 15)
+
+    def test_nota_necesaria(self):
+        base = dict(n2=6, p2=30, n3=0, p3=0, aprobar=6, maxNota=10)
+        r = lote([("nota-necesaria", dict(base, n1=8, p1=50))])[0]
+        self.assertAlmostEqual(r["summary"][4], 5.8)
+        self.assertAlmostEqual(r["summary"][3], 20)
+        self.assertAlmostEqual(r["summary"][0], 1.0)
+        self.assertEqual(r["summary"][1], "Es posible aprobar")
+        self.assertAlmostEqual(r["summary"][2], 5.8 / 0.8)
+        self.assertAlmostEqual(r["rows"][6]["necesaria"], (7 - 5.8) / 0.2)  # objetivo 7
+        r = lote([("nota-necesaria", dict(base, n1=0, p1=90, n2=0, p2=0))])[0]["summary"]
+        self.assertEqual(r[1], "No alcanzable")
+        self.assertAlmostEqual(r[0], 6 / 0.1)
+        r = lote([("nota-necesaria", dict(base, n1=10, p1=80, n2=10, p2=0))])[0]["summary"]
+        self.assertEqual(r[1], "Ya aprobaste")
+        self.assertEqual(r[0], 0)
+
+    def test_nota_sin_peso_restante(self):
+        base = dict(n2=6, p2=50, n3=0, p3=0, aprobar=6, maxNota=10)
+        r = lote([("nota-necesaria", dict(base, n1=6, p1=50))])[0]["summary"]
+        self.assertEqual(r[1], "Aprobado")
+        self.assertIsNone(r[0])
+        r = lote([("nota-necesaria", dict(base, n1=5.9, p1=50))])[0]["summary"]
+        self.assertEqual(r[1], "Desaprobado")
+
+
+class TestLote2Cruce(unittest.TestCase):
+    """Barridos: motor JS contra referencias independientes en Python."""
+
+    def test_interes_barrido(self):
+        casos = [dict(capital=c, tasa=t, anios=a, frecuencia=f) for c in (0, 1500.5, 250000) for t in (0, 3.3, 45) for a in (1, 7, 30) for f in (1, 2, 4, 12, 365)]
+        for c, r in zip(casos, lote([("interes-simple-vs-compuesto", c) for c in casos])):
+            simple = c["capital"] * (1 + c["tasa"] / 100 * c["anios"])
+            comp = c["capital"] * (1 + c["tasa"] / 100 / c["frecuencia"]) ** (c["frecuencia"] * c["anios"])
+            self.assertTrue(close(r["summary"][1], simple), c)
+            self.assertTrue(close(r["summary"][2], comp), c)
+            self.assertTrue(close(r["summary"][0], comp - simple), c)
+            self.assertTrue(close(r["rows"][-1]["diferencia"], comp - simple))
+            self.assertGreaterEqual(comp + 1e-9, simple)
+
+    def test_amortizacion_barrido(self):
+        casos = [dict(saldo=s, tna=t, cuotas=n, pago=p, modo=m) for s in (80000, 1250000) for t in (0, 9.5, 48) for n in (12, 60, 240) for p in (0.1, 0.25, 0.6, 1.5) for m in (1, 2)]
+        casos = [dict(c, pago=c["saldo"] * c["pago"] if c["pago"] < 1 else c["saldo"] * 1.5) for c in casos]
+        for c, r in zip(casos, lote([("amortizacion-anticipada", c) for c in casos])):
+            sin, con, k, cuota2 = ref_amort(c["saldo"], c["tna"], c["cuotas"], c["pago"], c["modo"])
+            s = r["summary"]
+            self.assertTrue(math.isclose(s[5], sin, rel_tol=1e-6, abs_tol=0.01), c)
+            self.assertTrue(math.isclose(s[6], con, rel_tol=1e-6, abs_tol=0.01), (c, s[6], con))
+            self.assertEqual(s[3], k, c)
+            self.assertTrue(math.isclose(s[2], cuota2, rel_tol=1e-9, abs_tol=1e-6), c)
+            self.assertGreaterEqual(s[0], -0.01)
+
+    def test_amortizacion_saldos_terminan_en_cero(self):
+        r = lote([("amortizacion-anticipada", dict(saldo=100000, tna=12, cuotas=120, pago=20000, modo=1))])[0]
+        self.assertAlmostEqual(r["rows"][-1]["con"], 0)
+        self.assertAlmostEqual(r["rows"][-1]["sin"], 0)
+        self.assertAlmostEqual(r["rows"][0]["sin"], 100000)
+        self.assertAlmostEqual(r["rows"][0]["con"], 80000)
+
+    def test_dca_barrido(self):
+        casos = [dict(aporte=a, anios=y, precio=p, crecimiento=g, oscilacion=o) for a in (50, 1234.5) for y in (1, 5, 12) for p in (10, 87.3) for g in (-20, 0, 9) for o in (0, 25, 60)]
+        for c, r in zip(casos, lote([("simulador-dca", c) for c in casos])):
+            px = lambda t: c["precio"] * (1 + c["crecimiento"] / 100) ** (t / 12) * (1 + c["oscilacion"] / 100 * math.sin(2 * math.pi * t / 12))
+            N = c["anios"] * 12
+            unidades = sum(c["aporte"] / px(t) for t in range(N))
+            invertido = c["aporte"] * N
+            valor = unidades * px(N)
+            s = r["summary"]
+            self.assertTrue(close(s[0], valor), c)
+            self.assertTrue(close(s[1], invertido), c)
+            self.assertTrue(close(s[4], invertido / unidades), c)
+            self.assertTrue(close(s[6], invertido / px(0) * px(N)), c)
+            self.assertTrue(close(s[7], valor - invertido / px(0) * px(N)), c)
+            self.assertEqual(len(r["rows"]), c["anios"])
+
+    def test_dividendos_barrido(self):
+        casos = [dict(acciones=a, precio=p, dividendo=d, crecDiv=cd, crecPrecio=cp, retencion=ret, anios=n, reinvertir=ri)
+                 for a in (10, 500) for p in (25, 130.5) for d in (0, 1.8) for cd in (-5, 7) for cp in (0, 6) for ret in (0, 21) for n in (1, 15) for ri in (0, 1)]
+        for c, r in zip(casos, lote([("dividendos-yield", c) for c in casos])):
+            s_ = c["acciones"]
+            acum = 0.0
+            for y in range(1, c["anios"] + 1):
+                d = c["dividendo"] * (1 + c["crecDiv"] / 100) ** (y - 1)
+                p = c["precio"] * (1 + c["crecPrecio"] / 100) ** (y - 1)
+                neto = s_ * d * (1 - c["retencion"] / 100)
+                acum += neto
+                if c["reinvertir"]:
+                    s_ += neto / p
+            s = r["summary"]
+            self.assertTrue(close(s[4], acum), c)
+            self.assertTrue(close(s[5], s_), c)
+            self.assertTrue(close(s[6], s_ * c["precio"] * (1 + c["crecPrecio"] / 100) ** c["anios"]), c)
+            self.assertTrue(close(s[0], c["dividendo"] / c["precio"] * 100), c)
+
+    def test_punto_equilibrio_barrido(self):
+        casos = [dict(costosFijos=cf, precio=p, costoVariable=cv, unidades=u, utilidadObjetivo=uo) for cf in (0, 1200, 90000) for p in (10, 49.9) for cv in (0, 4.5, 9.99) for u in (1, 300) for uo in (0, 777)]
+        for c, r in zip(casos, lote([("punto-equilibrio", c) for c in casos])):
+            mc = c["precio"] - c["costoVariable"]
+            be = c["costosFijos"] / mc
+            s = r["summary"]
+            self.assertTrue(close(s[0], be), c)
+            self.assertTrue(close(s[1], be * c["precio"]), c)
+            self.assertTrue(close(s[4], c["unidades"] * mc - c["costosFijos"]), c)
+            self.assertTrue(close(s[6], (c["costosFijos"] + c["utilidadObjetivo"]) / mc), c)
+            # en el punto de equilibrio los ingresos igualan a los costos totales
+            self.assertTrue(close(be * c["precio"], c["costosFijos"] + be * c["costoVariable"]), c)
+
+    def test_monotributo_barrido(self):
+        for tipo, maxi in ((1, 7), (2, 10)):
+            for tope_k in (MONO_BASE[10], 126610838.75):
+                f = tope_k / MONO_BASE[10]
+                topes = [t * f for t in MONO_BASE]
+                montos = [0, 1, topes[0], topes[0] + 0.01, topes[3], topes[maxi], topes[maxi] + 0.01, topes[10] * 1.5]
+                casos = [dict(facturacion=m, tipo=tipo, categoriaActual=3, topeK=tope_k, crecimiento=1.5, cuotaActual=0, cuotaNueva=0) for m in montos]
+                for c, r in zip(casos, lote([("recategorizacion-monotributo", c) for c in casos])):
+                    idx = next((k for k, t in enumerate(topes) if c["facturacion"] <= t), None)
+                    esperado = "Régimen general" if idx is None or idx > maxi else f"Categoría {'ABCDEFGHIJK'[idx]}"
+                    self.assertEqual(r["summary"][0], esperado, c)
+                    self.assertEqual(len(r["rows"]), 11)
+
+    def test_cuotas_barrido(self):
+        casos = [dict(precio=p, cuotas=n, descuento=d, tasaMensual=t, primerPago=pp) for p in (50000, 1250000) for n in (1, 3, 12, 48) for d in (0, 12.5, 40) for t in (0, 2.5, 25) for pp in (0, 1)]
+        for c, r in zip(casos, lote([("cuotas-vs-contado", c) for c in casos])):
+            vp = sum(c["precio"] / c["cuotas"] / (1 + c["tasaMensual"] / 100) ** (k + c["primerPago"]) for k in range(c["cuotas"]))
+            contado = c["precio"] * (1 - c["descuento"] / 100)
+            s = r["summary"]
+            self.assertTrue(close(s[1], vp), c)
+            self.assertTrue(close(s[3], contado - vp), c)
+            self.assertTrue(close(s[4], (1 - vp / c["precio"]) * 100), c)
+            self.assertTrue(close(r["rows"][-1]["acumulado"], vp))
+
+    def test_vacaciones_barrido(self):
+        casos = [dict(sueldo=s, antiguedad=a, diasTrabajados=d, gozados=g, modo=m) for s in (480000, 1750000.5) for a in (0.5, 5, 8, 15, 30) for d in (10, 100, 182, 183, 365) for g in (0, 3.5, 40) for m in (1, 2)]
+        for c, r in zip(casos, lote([("vacaciones-proporcionales", c) for c in casos])):
+            base = 14 if c["antiguedad"] <= 5 else 21 if c["antiguedad"] <= 10 else 28 if c["antiguedad"] <= 20 else 35
+            dias = base * c["diasTrabajados"] / 365 if c["modo"] == 1 else (base if c["diasTrabajados"] >= 182.5 else c["diasTrabajados"] // 20)
+            pend = max(0, dias - c["gozados"])
+            self.assertTrue(close(r["summary"][1], dias), c)
+            self.assertTrue(close(r["summary"][0], pend * c["sueldo"] / 25), c)
+            self.assertTrue(close(r["summary"][6], pend * c["sueldo"] / 25 * (1 + 1 / 12)), c)
+
+    def test_art245_barrido(self):
+        casos = [dict(mejorSueldo=ms, anios=a, meses=m, promedioConvenio=pc, multiplicador=mu, aplicarTope=ap, pisoPct=pp)
+                 for ms in (700000, 4200000) for a in (0, 4, 22) for m in (0, 3, 6) for pc in (500000, 2000000) for mu in (2, 3) for ap in (0, 1) for pp in (0, 67)]
+        for c, r in zip(casos, lote([("indemnizacion-art-245", c) for c in casos])):
+            anios = max(1, c["anios"] + (1 if c["meses"] > 3 else 0))
+            tope = c["promedioConvenio"] * c["multiplicador"]
+            base = max(min(c["mejorSueldo"], tope), c["mejorSueldo"] * c["pisoPct"] / 100) if c["aplicarTope"] else c["mejorSueldo"]
+            self.assertTrue(close(r["summary"][0], base * anios), c)
+            self.assertTrue(close(r["summary"][5], c["mejorSueldo"] * anios - base * anios), c)
+            self.assertLessEqual(r["summary"][0], c["mejorSueldo"] * anios + 1e-6)
+
+    def test_dolar_barrido(self):
+        casos = [dict(usd=u, cotizacion=c_, iva=i, percGanancias=p, otros=o) for u in (1, 83.5) for c_ in (900, 1450.25) for i in (0, 21) for p in (0, 30) for o in (0, 2.5)]
+        for c, r in zip(casos, lote([("dolar-tarjeta", c) for c in casos])):
+            total = c["usd"] * c["cotizacion"] * (1 + (c["iva"] + c["percGanancias"] + c["otros"]) / 100)
+            self.assertTrue(close(r["summary"][0], total), c)
+            self.assertTrue(close(r["summary"][1], total / c["usd"]), c)
+            self.assertTrue(close(r["rows"][-1]["importe"], total), c)
+
+    def test_isr_barrido(self):
+        ingresos = [0, 0.01, 500, 844.59, 844.6, 3000, 7168.51, 7168.52, 12598.03, 17533.65, 35362.84, 55736.69, 106410.51, 141880.67, 425641.99, 425642, 900000]
+        casos = [dict(ingreso=i, actualizacion=a, subsidioMonto=536.22, subsidioLimite=11492.66, aplicarSubsidio=s) for i in ingresos for a in (0, 4.5, -3) for s in (0, 1)]
+        for c, r in zip(casos, lote([("isr-mensual-mexico", c) for c in casos])):
+            isr = ref_isr(c["ingreso"], c["actualizacion"])
+            sub = 536.22 if c["aplicarSubsidio"] and c["ingreso"] <= 11492.66 else 0
+            s = r["summary"]
+            self.assertTrue(close(s[1], isr), c)
+            self.assertTrue(close(s[0], max(0, isr - sub)), c)
+            self.assertTrue(close(s[3], max(0, sub - isr)), c)
+            self.assertTrue(close(s[4], c["ingreso"] - max(0, isr - sub) + max(0, sub - isr)), c)
+
+    def test_isr_continuidad_de_la_tarifa(self):
+        # La cuota fija de cada tramo es el ISR acumulado del anterior (continuidad de la tarifa)
+        for (l0, c0, t0), (l1, c1, _) in zip(ISR_MX, ISR_MX[1:]):
+            self.assertAlmostEqual(c0 + (l1 - 0.01 - l0) * t0 / 100, c1, delta=0.02)  # la tarifa oficial está redondeada
+
+    def test_imss_barrido(self):
+        casos = [dict(edad=e, semanas=s, salario=sal, uma=100, conyuge=cy, hijos=h) for e in (60, 63, 65) for s in (499, 500, 512, 540, 1000, 1999) for sal in (80, 100, 137, 255, 480, 999, 5000) for cy in (0, 1) for h in (0, 3)]
+        for c, r in zip(casos, lote([("pension-imss", c) for c in casos])):
+            base, asig, anios = ref_imss(c["edad"], c["semanas"], c["salario"], c["uma"], c["conyuge"], c["hijos"])
+            self.assertTrue(close(r["summary"][1], base), c)
+            self.assertTrue(close(r["summary"][2], asig), c)
+            self.assertTrue(close(r["summary"][0], base + asig), c)
+            self.assertEqual(r["summary"][5], anios)
+
+    def test_imss_tabla_decrece_en_cuantia(self):
+        cuantias = [g[1] for g in IMSS_TABLA]
+        self.assertEqual(cuantias, sorted(cuantias, reverse=True))
+        incrementos = [g[2] for g in IMSS_TABLA]
+        self.assertEqual(incrementos, sorted(incrementos))
+
+    def test_pagas_barrido(self):
+        casos = [dict(brutoAnual=b, pagas=p, irpf=i, ss=s) for b in (14000, 36500.5, 120000) for p in (12, 13, 14, 15) for i in (0, 12, 30) for s in (0, 6.5)]
+        for c, r in zip(casos, lote([("pagas-extras-espana", c) for c in casos])):
+            k = 1 - (c["irpf"] + c["ss"]) / 100
+            self.assertTrue(close(r["summary"][0], c["brutoAnual"] / 12), c)
+            self.assertTrue(close(r["summary"][1], c["brutoAnual"] / c["pagas"]), c)
+            self.assertTrue(close(r["summary"][6], c["brutoAnual"] * k), c)
+            self.assertTrue(close(sum(x["sin"] for x in r["rows"]), c["brutoAnual"] * k), c)
+
+    def test_hipoteca_carencia_barrido(self):
+        casos = [dict(capital=cap, anios=a, tipo=t, carencia=c_) for cap in (90000, 410000) for a in (10, 30) for t in (0, 2.4, 6.1) for c_ in (0, 6, 36, 200)]
+        for c, r in zip(casos, lote([("hipoteca-carencia", c) for c in casos])):
+            n = c["anios"] * 12
+            car = min(c["carencia"], n - 1)
+            i = c["tipo"] / 1200
+            cuota = ref_pmt(c["capital"], c["tipo"], n - car)
+            total = c["capital"] * i * car + cuota * (n - car)
+            sin = ref_pmt(c["capital"], c["tipo"], n) * n
+            s = r["summary"]
+            self.assertTrue(close(s[0], c["capital"] * i), c)
+            self.assertTrue(close(s[1], cuota), c)
+            self.assertTrue(close(s[4], total - c["capital"]), c)
+            self.assertTrue(close(s[6], total - sin), c)
+            self.assertTrue(math.isclose(r["rows"][-1]["saldo"], 0, abs_tol=1e-4), c)
+            self.assertGreaterEqual(s[6], -1e-6)
+
+    def test_rentabilidad_barrido(self):
+        casos = [dict(precio=p, gastosCompra=g, reforma=rf, alquiler=a, mesesVacio=v, gastosAnuales=ga, impuesto=im)
+                 for p in (90000, 350000) for g in (0, 11) for rf in (0, 25000) for a in (400, 1500) for v in (0, 2.5, 12) for ga in (0, 2400) for im in (0, 24)]
+        for c, r in zip(casos, lote([("rentabilidad-alquiler", c) for c in casos])):
+            inv = c["precio"] * (1 + c["gastosCompra"] / 100) + c["reforma"]
+            neto = c["alquiler"] * (12 - c["mesesVacio"]) - c["gastosAnuales"]
+            imp = max(0, neto) * c["impuesto"] / 100
+            s = r["summary"]
+            self.assertTrue(close(s[0], neto / inv * 100), c)
+            self.assertTrue(close(s[1], c["alquiler"] * 12 / c["precio"] * 100), c)
+            self.assertTrue(close(s[2], (neto - imp) / inv * 100), c)
+            self.assertTrue(close(s[3], inv), c)
+            self.assertLessEqual(s[0], s[1] + 1e-9 if c["gastosCompra"] == 0 and c["reforma"] == 0 else 1e9)
+
+    def test_materiales_barrido(self):
+        casos = [dict(area=a, largo=l, alto=h, espesor=e, junta=j, arena=ar, desperdicio=d) for a in (7.5, 120) for (l, h, e) in ((25, 5.5, 12), (33, 18, 18), (18, 18, 8)) for j in (1, 2) for ar in (3, 4.5) for d in (0, 8)]
+        for c, r in zip(casos, lote([("materiales-muro", c) for c in casos])):
+            w = 1 + c["desperdicio"] / 100
+            n = 1 / ((c["largo"] + c["junta"]) / 100 * (c["alto"] + c["junta"]) / 100)
+            mortero = c["espesor"] / 100 - n * c["largo"] * c["alto"] * c["espesor"] / 1e6
+            seco = mortero * 1.3
+            cem_kg = seco / (1 + c["arena"]) * 1440 * c["area"] * w
+            s = r["summary"]
+            self.assertEqual(s[0], math.ceil(c["area"] * n * w - 1e-9), c)
+            self.assertTrue(close(s[2], seco * c["arena"] / (1 + c["arena"]) * c["area"] * w), c)
+            self.assertTrue(close(s[4], cem_kg), c)
+            self.assertEqual(s[1], math.ceil(cem_kg / 50 - 1e-9), c)
+            self.assertGreater(mortero, 0)
+
+    def test_pintura_barrido(self):
+        casos = [dict(largo=l, ancho=a, alto=h, aberturas=ab, techo=t, manos=m, rendimiento=rd, desperdicio=d, lata=la, precio=pr)
+                 for l in (3, 5.5) for a in (2.5, 4) for h in (2.4, 3) for ab in (0, 6) for t in (0, 1) for m in (1, 3) for rd in (8, 12.5) for d in (0, 15) for la in (1, 4, 20) for pr in (0, 7500)]
+        for c, r in zip(casos, lote([("litros-pintura", c) for c in casos])):
+            area = 2 * (c["largo"] + c["ancho"]) * c["alto"] - c["aberturas"] + (c["largo"] * c["ancho"] if c["techo"] else 0)
+            litros = area * c["manos"] / c["rendimiento"] * (1 + c["desperdicio"] / 100)
+            latas = math.ceil(litros / c["lata"] - 1e-9)
+            s = r["summary"]
+            self.assertTrue(close(s[0], litros), c)
+            self.assertEqual(s[1], latas, c)
+            self.assertTrue(close(s[4], latas * c["lata"] - litros), c)
+            self.assertTrue(close(s[5], latas * c["lata"] * c["precio"]), c)
+            self.assertGreaterEqual(s[4], -1e-9)
+
+    def test_frigorias_barrido(self):
+        caps = [1500, 2250, 3000, 4500, 6000, 9000, 12000, 18000, 24000]
+        casos = [dict(largo=l, ancho=a, alto=h, clima=cl, sol=so, personas=p, equipos=e) for l in (2.5, 4, 9) for a in (3, 6) for h in (2.4, 3.2) for cl in (40, 50, 60) for so in (1, 1.1, 1.2) for p in (1, 2, 5) for e in (0, 450, 3000)]
+        for c, r in zip(casos, lote([("frigorias-btu", c) for c in casos])):
+            total = c["largo"] * c["ancho"] * c["alto"] * c["clima"] * c["sol"] + max(0, c["personas"] - 2) * 125 + c["equipos"] * 0.86
+            sug = next((x for x in caps if x >= total), math.ceil(total / 1000) * 1000)
+            s = r["summary"]
+            self.assertTrue(close(s[0], total), c)
+            self.assertTrue(close(s[1], total * 3.968), c)
+            self.assertTrue(close(s[2], total * 0.001163), c)
+            self.assertEqual(s[3], sug, c)
+            self.assertGreaterEqual(s[3], s[0])
+
+    def test_combustible_barrido(self):
+        casos = [dict(distancia=d, tramos=t, consumo=cn, precio=pr, peajes=pe, personas=pn, viajes=v) for d in (12, 480) for t in (1, 2) for cn in (4.5, 11.3) for pr in (900, 1500.5) for pe in (0, 7800) for pn in (1, 4) for v in (1, 8)]
+        for c, r in zip(casos, lote([("combustible-viaje", c) for c in casos])):
+            km = c["distancia"] * c["tramos"]
+            litros = km * c["consumo"] / 100
+            total = litros * c["precio"] + c["peajes"] * c["tramos"]
+            s = r["summary"]
+            self.assertTrue(close(s[1], litros), c)
+            self.assertTrue(close(s[0], total), c)
+            self.assertTrue(close(s[3], total / c["personas"]), c)
+            self.assertTrue(close(s[4], total / km), c)
+            self.assertTrue(close(s[5], total * c["viajes"]), c)
+
+    def test_solar_barrido(self):
+        casos = [dict(consumoMensual=cm, hsp=h, rendimiento=rd, panelW=pw, autonomia=au, dod=dd, bateriaKwh=bk, picoKw=pk)
+                 for cm in (90, 450, 1800) for h in (3.2, 5.8) for rd in (65, 82) for pw in (330, 600) for au in (0.5, 2) for dd in (50, 90) for bk in (2.5, 10) for pk in (1, 7.5)]
+        for c, r in zip(casos, lote([("dimensionador-solar", c) for c in casos])):
+            diario = c["consumoMensual"] / 30
+            kwp = diario / (c["hsp"] * c["rendimiento"] / 100)
+            paneles = math.ceil(kwp * 1000 / c["panelW"] - 1e-9)
+            gen = paneles * c["panelW"] / 1000 * c["hsp"] * c["rendimiento"] / 100 * 30
+            banco = diario * c["autonomia"] / (c["dod"] / 100)
+            s = r["summary"]
+            self.assertEqual(s[0], paneles, c)
+            self.assertTrue(close(s[2], gen), c)
+            self.assertTrue(close(s[3], min(100, gen / c["consumoMensual"] * 100)), c)
+            self.assertTrue(close(s[5], banco), c)
+            self.assertEqual(s[4], math.ceil(banco / c["bateriaKwh"] - 1e-9), c)
+            self.assertTrue(close(s[6], c["picoKw"] * 1.25), c)
+            self.assertGreaterEqual(gen + 1e-9, c["consumoMensual"] * 0.999)
+
+    def test_karvonen_barrido(self):
+        casos = [dict(edad=e, reposo=rp, formula=f, fcMaxMedida=fm) for e in (18, 35, 52, 70) for rp in (45, 62, 85) for f in (1, 2) for fm in (0, 195)]
+        zonas = [(50, 60), (60, 70), (70, 80), (80, 90), (90, 100)]
+        for c, r in zip(casos, lote([("karvonen-zonas", c) for c in casos])):
+            fmax = c["fcMaxMedida"] or (220 - c["edad"] if c["formula"] == 1 else 208 - 0.7 * c["edad"])
+            res = fmax - c["reposo"]
+            self.assertTrue(close(r["summary"][0], fmax), c)
+            for z, (a, b) in zip(r["rows"], zonas):
+                self.assertEqual(z["min"], math.floor(res * a / 100 + c["reposo"] + 0.5), c)
+                self.assertEqual(z["max"], math.floor(res * b / 100 + c["reposo"] + 0.5), c)
+            self.assertEqual(r["rows"][4]["max"], round(fmax) if fmax % 1 != 0.5 else math.floor(fmax + 0.5))
+
+    def test_hidratacion_barrido(self):
+        casos = [dict(peso=p, minutos=m, clima=cl) for p in (45, 70.5, 120) for m in (0, 30, 150) for cl in (1, 1.1, 1.2)]
+        for c, r in zip(casos, lote([("hidratacion-diaria", c) for c in casos])):
+            total = c["peso"] * 0.035 * c["clima"] + c["minutos"] * 0.012
+            self.assertTrue(close(r["summary"][0], total), c)
+            self.assertTrue(close(r["summary"][3], total * 4), c)
+            self.assertTrue(close(r["summary"][5], total * 1000 / 16), c)
+
+    def test_ritmo_barrido(self):
+        casos = [dict(distancia=d, horas=h, minutos=m, segundos=s) for d in (3, 5, 10, 21.0975, 42.195) for h, m, s in ((0, 14, 59), (0, 27, 30), (1, 5, 5), (3, 41, 12))]
+        for c, r in zip(casos, lote([("ritmo-carrera", c) for c in casos])):
+            total = c["horas"] * 3600 + c["minutos"] * 60 + c["segundos"]
+            ritmo = total / c["distancia"]
+            self.assertEqual(r["summary"][0], hms_py(ritmo), c)
+            self.assertEqual(r["summary"][2], hms_py(total), c)
+            self.assertTrue(close(r["summary"][1], c["distancia"] / total * 3600), c)
+            for row, d in zip(r["rows"], (5, 10, 21.0975, 42.195)):
+                self.assertTrue(close(row["segConstante"], ritmo * d), c)
+                self.assertTrue(close(row["segRiegel"], total * (d / c["distancia"]) ** 1.06), c)
+                self.assertEqual(row["constante"], hms_py(ritmo * d), c)
+                self.assertEqual(row["riegel"], hms_py(total * (d / c["distancia"]) ** 1.06), c)
+
+    def test_horas_extra_barrido(self):
+        casos = [dict(sueldo=s, divisor=dv, dias=di, horasDia=hd, he50=a, he100=b, rec50=r50, rec100=r100) for s in (350000, 2100000.5) for dv in (173.33, 200) for di in (20, 26) for hd in (6, 8) for a in (0, 7.5) for b in (0, 12) for r50, r100 in ((50, 100), (25, 75))]
+        for c, r in zip(casos, lote([("horas-extra", c) for c in casos])):
+            vh = c["sueldo"] / c["divisor"]
+            extra = c["he50"] * vh * (1 + c["rec50"] / 100) + c["he100"] * vh * (1 + c["rec100"] / 100)
+            self.assertTrue(close(r["summary"][4], extra), c)
+            self.assertTrue(close(r["summary"][0], c["sueldo"] + extra), c)
+            self.assertTrue(close(r["summary"][5], c["dias"] * c["horasDia"] + c["he50"] + c["he100"]), c)
+
+    def test_nota_barrido(self):
+        casos = [dict(n1=a, p1=pa, n2=b, p2=pb, n3=c_, p3=pc, aprobar=ap, maxNota=mx)
+                 for a in (3, 8.5) for pa in (0, 20, 40) for b in (4.5, 9) for pb in (0, 25) for c_ in (6,) for pc in (0, 15) for ap, mx in ((6, 10), (60, 100), (10, 20))]
+        for c, r in zip(casos, lote([("nota-necesaria", c) for c in casos])):
+            usado = c["p1"] + c["p2"] + c["p3"]
+            resto = 100 - usado
+            puntos = (c["n1"] * c["p1"] + c["n2"] * c["p2"] + c["n3"] * c["p3"]) / 100
+            self.assertTrue(close(r["summary"][4], puntos), c)
+            self.assertTrue(close(r["summary"][3], resto), c)
+            need = (c["aprobar"] - puntos) / (resto / 100)
+            self.assertTrue(close(r["summary"][0], max(0, need)), c)
+            # si sacás exactamente lo necesario, el promedio final es la nota de aprobación
+            if need > 0:
+                self.assertTrue(close(puntos + need * resto / 100, c["aprobar"]), c)
+            estado = "Ya aprobaste" if need <= 0 else "Es posible aprobar" if need <= c["maxNota"] else "No alcanzable"
+            self.assertEqual(r["summary"][1], estado, c)
+
+
 if __name__ == "__main__":
     unittest.main()

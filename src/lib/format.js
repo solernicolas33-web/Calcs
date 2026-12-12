@@ -23,6 +23,16 @@ export function format(value, fmt) {
     case 'kcal': return n0.format(value) + ' kcal';
     case 'kwh': return nAuto.format(value) + ' kWh';
     case 'mbps': return nAuto.format(value) + ' Mbps';
+    case 'm2': return nAuto.format(value) + ' m²';
+    case 'm3': return nAuto.format(value) + ' m³';
+    case 'l': return nAuto.format(value) + ' L';
+    case 'frig': return n0.format(value) + ' fg/h';
+    case 'btu': return n0.format(value) + ' BTU/h';
+    case 'kw': return nAuto.format(value) + ' kW';
+    case 'kwp': return nAuto.format(value) + ' kWp';
+    case 'bpm': return n0.format(value) + ' lpm';
+    case 'kmh': return nAuto.format(value) + ' km/h';
+    case 'hs': return nAuto.format(value) + ' h';
     default: return String(value);
   }
 }

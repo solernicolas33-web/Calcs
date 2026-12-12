@@ -1110,6 +1110,990 @@ export function proporcionAurea({ medida, tipo, escala }) {
   };
 }
 
+// =====================================================================
+// LOTE 2 — Finanzas, Argentina, México/España, Hogar y movilidad, Salud y utilidad
+// =====================================================================
+
+const hms = (seg) => {
+  const t = Math.round(seg);
+  const p = (n) => String(n).padStart(2, '0');
+  const h = Math.floor(t / 3600);
+  return h ? `${h}:${p(Math.floor((t % 3600) / 60))}:${p(t % 60)}` : `${Math.floor(t / 60)}:${p(t % 60)}`;
+};
+
+// ---------- 26. Interés simple vs compuesto ----------
+export function interesSimpleVsCompuesto({ capital, tasa, anios, frecuencia }) {
+  const r = tasa / 100;
+  const rows = [];
+  for (let y = 1; y <= anios; y++) {
+    const simple = capital * (1 + r * y);
+    const compuesto = capital * Math.pow(1 + r / frecuencia, frecuencia * y);
+    rows.push({ anio: y, simple, compuesto, diferencia: compuesto - simple });
+  }
+  const last = rows[rows.length - 1];
+  return {
+    summary: [
+      { label: 'Ventaja del interés compuesto', value: last.diferencia, fmt: 'money', highlight: true },
+      { label: 'Monto final con interés simple', value: last.simple, fmt: 'money' },
+      { label: 'Monto final con interés compuesto', value: last.compuesto, fmt: 'money' },
+      { label: 'Interés ganado (simple)', value: last.simple - capital, fmt: 'money' },
+      { label: 'Interés ganado (compuesto)', value: last.compuesto - capital, fmt: 'money' },
+      { label: 'Tasa efectiva anual (compuesto)', value: (Math.pow(1 + r / frecuencia, frecuencia) - 1) * 100, fmt: 'pct' },
+    ],
+    columns: [
+      { key: 'anio', label: 'Año', fmt: 'int' },
+      { key: 'simple', label: 'Interés simple', fmt: 'money' },
+      { key: 'compuesto', label: 'Interés compuesto', fmt: 'money' },
+      { key: 'diferencia', label: 'Diferencia', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Año ${x.anio}`),
+      datasets: [
+        { label: 'Interés simple', data: rows.map((x) => r2(x.simple)), kind: 'line' },
+        { label: 'Interés compuesto', data: rows.map((x) => r2(x.compuesto)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+// ---------- 27. Amortización anticipada de préstamo ----------
+/** Simula un préstamo francés con cuota fija hasta cancelarlo; devuelve cuotas, intereses y saldos mensuales. */
+function simularPrestamo(saldo, i, cuota) {
+  let b = saldo;
+  let interes = 0;
+  let n = 0;
+  const saldos = [b];
+  while (b > 0.005 && n < 1200) {
+    const int = b * i;
+    const pago = Math.min(cuota, b + int);
+    interes += int;
+    b = b + int - pago;
+    n++;
+    saldos.push(b > 0.005 ? b : 0);
+  }
+  return { n, interes, saldos };
+}
+
+/** modo 1: mantener la cuota y acortar el plazo. modo 2: mantener el plazo y bajar la cuota. */
+export function amortizacionAnticipada({ saldo, tna, cuotas, pago, modo }) {
+  const i = tna / 100 / 12;
+  const cuota = pmt(saldo, i, cuotas);
+  const base = simularPrestamo(saldo, i, cuota);
+  const saldo2 = saldo - Math.min(pago, saldo);
+  const cuota2 = modo === 1 ? cuota : pmt(saldo2, i, cuotas);
+  const nuevo = simularPrestamo(saldo2, i, cuota2);
+  const ahorro = base.interes - nuevo.interes;
+  const rows = [];
+  const anios = Math.ceil(cuotas / 12);
+  for (let y = 0; y <= anios; y++) {
+    const m = y * 12;
+    rows.push({ anio: y, sin: m <= base.n ? base.saldos[m] : 0, con: m <= nuevo.n ? nuevo.saldos[m] : 0 });
+  }
+  return {
+    summary: [
+      { label: 'Ahorro en intereses', value: ahorro, fmt: 'money', highlight: true },
+      { label: 'Cuota mensual actual', value: cuota, fmt: 'money2' },
+      { label: 'Cuota mensual después del pago', value: cuota2, fmt: 'money2' },
+      { label: 'Cuotas restantes después del pago', value: nuevo.n, fmt: 'int' },
+      { label: 'Cuotas que te ahorrás', value: base.n - nuevo.n, fmt: 'int' },
+      { label: 'Intereses sin pago anticipado', value: base.interes, fmt: 'money' },
+      { label: 'Intereses con pago anticipado', value: nuevo.interes, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'anio', label: 'Año', fmt: 'int' },
+      { key: 'sin', label: 'Saldo sin pago anticipado', fmt: 'money' },
+      { key: 'con', label: 'Saldo con pago anticipado', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Año ${x.anio}`),
+      datasets: [
+        { label: 'Sin pago anticipado', data: rows.map((x) => r2(x.sin)), kind: 'line' },
+        { label: 'Con pago anticipado', data: rows.map((x) => r2(x.con)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+// ---------- 28. Simulador DCA ----------
+/** Precio = P0 × (1+g)^(t/12) × (1 + oscilación × sen(2π t/12)); compra al inicio de cada mes. */
+export function simuladorDca({ aporte, anios, precio, crecimiento, oscilacion }) {
+  const g = crecimiento / 100;
+  const px = (t) => precio * Math.pow(1 + g, t / 12) * (1 + (oscilacion / 100) * Math.sin((2 * Math.PI * t) / 12));
+  const N = anios * 12;
+  let unidades = 0;
+  let invertido = 0;
+  const rows = [];
+  const total = aporte * N;
+  const unidadesUnica = total / px(0);
+  for (let t = 0; t < N; t++) {
+    unidades += aporte / px(t);
+    invertido += aporte;
+    if ((t + 1) % 12 === 0) {
+      const y = (t + 1) / 12;
+      rows.push({ anio: y, invertido, unidades, promedio: invertido / unidades, precio: px(t + 1), valor: unidades * px(t + 1), unica: unidadesUnica * px(t + 1) });
+    }
+  }
+  const fin = rows[rows.length - 1];
+  return {
+    summary: [
+      { label: 'Valor final de tu cartera (DCA)', value: fin.valor, fmt: 'money', highlight: true },
+      { label: 'Total invertido', value: invertido, fmt: 'money' },
+      { label: 'Ganancia', value: fin.valor - invertido, fmt: 'money' },
+      { label: 'Rentabilidad', value: ((fin.valor - invertido) / invertido) * 100, fmt: 'pct' },
+      { label: 'Precio promedio de compra', value: fin.promedio, fmt: 'money2' },
+      { label: 'Precio de mercado final', value: fin.precio, fmt: 'money2' },
+      { label: 'Valor si hubieras invertido todo el día 1', value: fin.unica, fmt: 'money' },
+      { label: 'DCA menos inversión única', value: fin.valor - fin.unica, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'anio', label: 'Año', fmt: 'int' },
+      { key: 'invertido', label: 'Invertido', fmt: 'money' },
+      { key: 'unidades', label: 'Unidades', fmt: 'num4' },
+      { key: 'promedio', label: 'Precio promedio', fmt: 'money2' },
+      { key: 'valor', label: 'Valor DCA', fmt: 'money' },
+      { key: 'unica', label: 'Valor inversión única', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Año ${x.anio}`),
+      datasets: [
+        { label: 'Invertido', data: rows.map((x) => r2(x.invertido)), kind: 'bar' },
+        { label: 'Valor DCA', data: rows.map((x) => r2(x.valor)), kind: 'line' },
+        { label: 'Inversión única', data: rows.map((x) => r2(x.unica)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+// ---------- 29. Dividendos y yield ----------
+export function dividendosYield({ acciones, precio, dividendo, crecDiv, crecPrecio, retencion, anios, reinvertir }) {
+  let s = acciones;
+  let acumulado = 0;
+  const rows = [];
+  let brutoFinal = 0;
+  for (let y = 1; y <= anios; y++) {
+    const d = dividendo * Math.pow(1 + crecDiv / 100, y - 1);
+    const p = precio * Math.pow(1 + crecPrecio / 100, y - 1);
+    const bruto = s * d;
+    const neto = bruto * (1 - retencion / 100);
+    acumulado += neto;
+    brutoFinal = bruto;
+    if (reinvertir === 1) s += neto / p;
+    rows.push({ anio: y, dividendo: d, acciones: s, neto, valor: s * precio * Math.pow(1 + crecPrecio / 100, y) });
+  }
+  const bruto1 = acciones * dividendo;
+  const neto1 = bruto1 * (1 - retencion / 100);
+  const fin = rows[rows.length - 1];
+  return {
+    summary: [
+      { label: 'Yield por dividendos', value: (dividendo / precio) * 100, fmt: 'pct', highlight: true },
+      { label: 'Dividendos brutos del año 1', value: bruto1, fmt: 'money' },
+      { label: 'Dividendos netos del año 1', value: neto1, fmt: 'money' },
+      { label: 'Ingreso neto mensual promedio (año 1)', value: neto1 / 12, fmt: 'money' },
+      { label: 'Dividendos netos acumulados', value: acumulado, fmt: 'money' },
+      { label: 'Acciones al final', value: s, fmt: 'num' },
+      { label: 'Valor final de la cartera', value: fin.valor, fmt: 'money' },
+      { label: 'Yield sobre costo en el último año', value: (brutoFinal / (acciones * precio)) * 100, fmt: 'pct' },
+    ],
+    columns: [
+      { key: 'anio', label: 'Año', fmt: 'int' },
+      { key: 'dividendo', label: 'Dividendo por acción', fmt: 'money2' },
+      { key: 'acciones', label: 'Acciones', fmt: 'num' },
+      { key: 'neto', label: 'Dividendos netos', fmt: 'money' },
+      { key: 'valor', label: 'Valor de la cartera', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Año ${x.anio}`),
+      datasets: [{ label: 'Dividendos netos', data: rows.map((x) => r2(x.neto)), kind: 'bar' }, { label: 'Valor de la cartera', data: rows.map((x) => r2(x.valor)), kind: 'line', axis: 'y1' }],
+    },
+  };
+}
+
+// ---------- 30. Punto de equilibrio ----------
+export function puntoEquilibrio({ costosFijos, precio, costoVariable, unidades, utilidadObjetivo }) {
+  const mc = precio - costoVariable;
+  const viable = mc > 0;
+  const be = viable ? costosFijos / mc : NaN;
+  const tope = Math.max(unidades * 1.5, viable ? be * 2 : 0, 10);
+  const rows = [];
+  for (let k = 0; k <= 10; k++) {
+    const u = (tope * k) / 10;
+    const ingresos = u * precio;
+    const costos = costosFijos + u * costoVariable;
+    rows.push({ unidades: u, ingresos, costos, resultado: ingresos - costos });
+  }
+  return {
+    summary: [
+      { label: 'Punto de equilibrio (unidades)', value: be, fmt: 'num', highlight: true },
+      { label: 'Punto de equilibrio (ventas)', value: be * precio, fmt: 'money' },
+      { label: 'Margen de contribución por unidad', value: mc, fmt: 'money2' },
+      { label: 'Margen de contribución', value: (mc / precio) * 100, fmt: 'pct' },
+      { label: 'Resultado con las unidades esperadas', value: unidades * mc - costosFijos, fmt: 'money' },
+      { label: 'Margen de seguridad', value: viable ? ((unidades - be) / unidades) * 100 : NaN, fmt: 'pct' },
+      { label: 'Unidades para la utilidad objetivo', value: viable ? (costosFijos + utilidadObjetivo) / mc : NaN, fmt: 'num' },
+    ],
+    columns: [
+      { key: 'unidades', label: 'Unidades', fmt: 'num' },
+      { key: 'ingresos', label: 'Ingresos', fmt: 'money' },
+      { key: 'costos', label: 'Costos totales', fmt: 'money' },
+      { key: 'resultado', label: 'Resultado', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => String(Math.round(x.unidades))),
+      datasets: [
+        { label: 'Ingresos', data: rows.map((x) => r2(x.ingresos)), kind: 'line' },
+        { label: 'Costos totales', data: rows.map((x) => r2(x.costos)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+// ---------- 31. Monotributo (Argentina) ----------
+// Escala de ingresos brutos anuales (ARCA, vigente ago-2025 a ene-2026). Las categorías se actualizan todas por el
+// mismo porcentaje: se reescalan con el tope de la categoría K vigente, que es un campo editable.
+const MONO_LETRAS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+const MONO_BASE = [10277988.13, 15058447.71, 21113696.52, 26212853.42, 30833964.37, 38642048.36, 46211109.37, 70113407.33, 78479211.62, 89872640.3, 108357084.05];
+
+/** tipo 1 = servicios (hasta la categoría H), tipo 2 = venta de bienes (hasta la K). */
+export function recategorizacionMonotributo({ facturacion, tipo, categoriaActual, topeK, crecimiento, cuotaActual, cuotaNueva }) {
+  const f = topeK / MONO_BASE[10];
+  const topes = MONO_BASE.map((t) => t * f);
+  const maxIdx = tipo === 1 ? 7 : 10;
+  const categoria = (monto) => {
+    const k = topes.findIndex((t) => monto <= t);
+    return k < 0 || k > maxIdx ? -1 : k;
+  };
+  const idx = categoria(facturacion);
+  const prom = facturacion / 12;
+  let proy = 0;
+  for (let k = 1; k <= 12; k++) proy += prom * Math.pow(1 + crecimiento / 100, k);
+  const idxProy = categoria(proy);
+  const nombre = (k) => (k < 0 ? 'Régimen general' : `Categoría ${MONO_LETRAS[k]}`);
+  const actual = categoriaActual - 1;
+  let mov = 'Excedés el tope: régimen general';
+  if (idx >= 0) mov = idx > actual ? `Subís de ${MONO_LETRAS[actual]} a ${MONO_LETRAS[idx]}` : idx < actual ? `Bajás de ${MONO_LETRAS[actual]} a ${MONO_LETRAS[idx]}` : `Te mantenés en ${MONO_LETRAS[idx]}`;
+  const rows = topes.map((t, k) => ({
+    categoria: MONO_LETRAS[k],
+    tope: t,
+    uso: (facturacion / t) * 100,
+    estado: k > maxIdx ? 'No disponible para servicios' : k === idx && k === actual ? 'Tu categoría actual y la que corresponde' : k === idx ? 'Te corresponde' : k === actual ? 'Tu categoría actual' : '',
+  }));
+  return {
+    summary: [
+      { label: 'Categoría que te corresponde', value: nombre(idx), fmt: 'text', highlight: true },
+      { label: 'Movimiento', value: mov, fmt: 'text' },
+      { label: 'Tope de esa categoría', value: idx < 0 ? NaN : topes[idx], fmt: 'money' },
+      { label: 'Margen disponible antes de saltar de categoría', value: idx < 0 ? NaN : topes[idx] - facturacion, fmt: 'money' },
+      { label: 'Facturación proyectada a 12 meses', value: proy, fmt: 'money' },
+      { label: 'Categoría con esa proyección', value: nombre(idxProy), fmt: 'text' },
+      { label: 'Diferencia anual de cuotas', value: (cuotaNueva - cuotaActual) * 12, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'categoria', label: 'Categoría', fmt: 'text' },
+      { key: 'tope', label: 'Tope anual', fmt: 'money' },
+      { key: 'uso', label: '% usado', fmt: 'pct' },
+      { key: 'estado', label: 'Estado', fmt: 'text' },
+    ],
+    rows,
+    chart: {
+      labels: MONO_LETRAS,
+      datasets: [
+        { label: 'Tope anual de la categoría', data: topes.map(r2), kind: 'bar' },
+        { label: 'Tu facturación', data: topes.map(() => r2(facturacion)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+// ---------- 32. Cuotas sin interés vs contado (Argentina) ----------
+/** Valor presente de las cuotas a la tasa mensual de referencia (inflación o rendimiento alternativo). */
+export function cuotasVsContado({ precio, cuotas, descuento, tasaMensual, primerPago }) {
+  const t = tasaMensual / 100;
+  const cuota = precio / cuotas;
+  const contado = precio * (1 - descuento / 100);
+  const rows = [];
+  let vp = 0;
+  for (let k = 0; k < cuotas; k++) {
+    const v = cuota / Math.pow(1 + t, k + primerPago);
+    vp += v;
+    rows.push({ cuota: k + 1, mes: k + primerPago, nominal: cuota, presente: v, acumulado: vp });
+  }
+  const gana = contado - vp;
+  return {
+    summary: [
+      { label: 'Conviene', value: gana > 0.005 ? 'Pagar en cuotas' : gana < -0.005 ? 'Pagar de contado' : 'Es indiferente', fmt: 'text', highlight: true },
+      { label: 'Costo real de las cuotas (valor presente)', value: vp, fmt: 'money' },
+      { label: 'Precio de contado', value: contado, fmt: 'money' },
+      { label: 'Ventaja de cuotas sobre contado', value: gana, fmt: 'money' },
+      { label: 'Descuento de contado que lo iguala', value: (1 - vp / precio) * 100, fmt: 'pct' },
+      { label: 'Valor de cada cuota', value: cuota, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'cuota', label: 'Cuota', fmt: 'int' },
+      { key: 'mes', label: 'Mes de pago', fmt: 'int' },
+      { key: 'nominal', label: 'Importe nominal', fmt: 'money' },
+      { key: 'presente', label: 'Valor presente', fmt: 'money' },
+      { key: 'acumulado', label: 'Valor presente acumulado', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Cuota ${x.cuota}`),
+      datasets: [
+        { label: 'Importe nominal', data: rows.map((x) => r2(x.nominal)), kind: 'bar' },
+        { label: 'Valor presente', data: rows.map((x) => r2(x.presente)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+// ---------- 33. Vacaciones proporcionales (Argentina, LCT arts. 150-156) ----------
+/** modo 1: egreso, proporcional a lo trabajado en el año (art. 156). modo 2: goce en el año (art. 151: mitad del año o 1 día cada 20 trabajados). */
+export function vacacionesProporcionales({ sueldo, antiguedad, diasTrabajados, gozados, modo }) {
+  const base = antiguedad <= 5 ? 14 : antiguedad <= 10 ? 21 : antiguedad <= 20 ? 28 : 35;
+  const dias = modo === 1 ? (base * diasTrabajados) / 365 : diasTrabajados >= 182.5 ? base : Math.floor(diasTrabajados / 20);
+  const pendientes = Math.max(0, dias - gozados);
+  const valorDia = sueldo / 25;
+  const importe = pendientes * valorDia;
+  const sac = importe / 12;
+  const rows = [
+    { concepto: 'Días que te corresponden', dias, importe: dias * valorDia },
+    { concepto: 'Días ya gozados', dias: gozados, importe: gozados * valorDia },
+    { concepto: 'Días pendientes de pago', dias: pendientes, importe },
+    { concepto: 'SAC sobre vacaciones (1/12)', dias: 0, importe: sac },
+  ];
+  return {
+    summary: [
+      { label: 'Vacaciones a liquidar', value: importe, fmt: 'money', highlight: true },
+      { label: 'Días que te corresponden', value: dias, fmt: 'num' },
+      { label: 'Días pendientes', value: pendientes, fmt: 'num' },
+      { label: 'Valor de cada día (sueldo ÷ 25)', value: valorDia, fmt: 'money' },
+      { label: 'Días de un año completo (por antigüedad)', value: base, fmt: 'int' },
+      { label: 'SAC sobre vacaciones', value: sac, fmt: 'money' },
+      { label: 'Total con SAC', value: importe + sac, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'concepto', label: 'Concepto', fmt: 'text' },
+      { key: 'dias', label: 'Días', fmt: 'num' },
+      { key: 'importe', label: 'Importe', fmt: 'money' },
+    ],
+    rows,
+    chart: { labels: rows.map((x) => x.concepto), datasets: [{ label: 'Importe', data: rows.map((x) => r2(x.importe)), kind: 'bar' }] },
+  };
+}
+
+// ---------- 34. Indemnización art. 245 con tope (Argentina) ----------
+/** Base = mejor remuneración limitada por el tope (multiplicador × promedio de convenio) y con un piso porcentual (criterio "Vizzoti", 67 %). */
+export function indemnizacionArt245({ mejorSueldo, anios, meses, promedioConvenio, multiplicador, aplicarTope, pisoPct }) {
+  const aniosComp = Math.max(1, anios + (meses > 3 ? 1 : 0));
+  const tope = promedioConvenio * multiplicador;
+  const piso = (mejorSueldo * pisoPct) / 100;
+  const base = aplicarTope === 1 ? Math.max(Math.min(mejorSueldo, tope), piso) : mejorSueldo;
+  const indem = base * aniosComp;
+  const sinTope = mejorSueldo * aniosComp;
+  const rows = [
+    { concepto: 'Mejor remuneración mensual normal y habitual', importe: mejorSueldo },
+    { concepto: 'Tope (multiplicador × promedio del convenio)', importe: tope },
+    { concepto: 'Piso (% de la mejor remuneración)', importe: piso },
+    { concepto: 'Base de cálculo aplicada', importe: base },
+    { concepto: 'Indemnización sin tope', importe: sinTope },
+    { concepto: 'Indemnización con la base aplicada', importe: indem },
+  ];
+  return {
+    summary: [
+      { label: 'Indemnización por antigüedad', value: indem, fmt: 'money', highlight: true },
+      { label: 'Base de cálculo aplicada', value: base, fmt: 'money' },
+      { label: 'Tope calculado', value: tope, fmt: 'money' },
+      { label: 'Años computables', value: aniosComp, fmt: 'int' },
+      { label: 'Base sobre la mejor remuneración', value: (base / mejorSueldo) * 100, fmt: 'pct' },
+      { label: 'Diferencia contra el cálculo sin tope', value: sinTope - indem, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'concepto', label: 'Concepto', fmt: 'text' },
+      { key: 'importe', label: 'Importe', fmt: 'money' },
+    ],
+    rows,
+    chart: { labels: ['Mejor sueldo', 'Tope', 'Piso', 'Base aplicada'], datasets: [{ label: 'Importe', data: rows.slice(0, 4).map((x) => r2(x.importe)), kind: 'bar' }] },
+  };
+}
+
+// ---------- 35. Dólar tarjeta y percepciones (Argentina) ----------
+export function dolarTarjeta({ usd, cotizacion, iva, percGanancias, otros }) {
+  const base = usd * cotizacion;
+  const ivaImp = (base * iva) / 100;
+  const pg = (base * percGanancias) / 100;
+  const ot = (base * otros) / 100;
+  const total = base + ivaImp + pg + ot;
+  const rows = [
+    { concepto: 'Consumo al dólar de referencia', importe: base, pct: 100 },
+    { concepto: 'IVA / servicios digitales', importe: ivaImp, pct: iva },
+    { concepto: 'Percepción de Ganancias / Bienes Personales', importe: pg, pct: percGanancias },
+    { concepto: 'Otros impuestos y percepciones', importe: ot, pct: otros },
+    { concepto: 'Total en pesos', importe: total, pct: (total / base) * 100 },
+  ];
+  return {
+    summary: [
+      { label: 'Total a pagar en pesos', value: total, fmt: 'money', highlight: true },
+      { label: 'Dólar tarjeta efectivo', value: total / usd, fmt: 'money2' },
+      { label: 'Recargo total sobre la cotización', value: (total / base - 1) * 100, fmt: 'pct' },
+      { label: 'Impuestos y percepciones', value: total - base, fmt: 'money' },
+      { label: 'Percepción potencialmente recuperable', value: pg, fmt: 'money' },
+      { label: 'Costo si recuperás la percepción', value: total - pg, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'concepto', label: 'Concepto', fmt: 'text' },
+      { key: 'importe', label: 'Importe', fmt: 'money' },
+      { key: 'pct', label: '% sobre el consumo', fmt: 'pct' },
+    ],
+    rows,
+    chart: { labels: ['Consumo', 'IVA', 'Percepción Ganancias', 'Otros'], datasets: [{ label: 'Importe', data: rows.slice(0, 4).map((x) => r2(x.importe)), kind: 'bar' }] },
+  };
+}
+
+// ---------- 36. ISR mensual (México, art. 96 LISR) ----------
+// [límite inferior, cuota fija, tasa %] — tarifa mensual de referencia (2025). Se reescala con el factor de actualización.
+const ISR_MX_MENSUAL = [
+  [0.01, 0, 1.92], [844.6, 16.21, 6.4], [7168.52, 420.95, 10.88], [12598.03, 1011.68, 16], [14644.65, 1339.14, 17.92],
+  [17533.65, 1856.84, 21.36], [35362.84, 5665.16, 23.52], [55736.69, 10457.09, 30], [106410.51, 25659.23, 32],
+  [141880.67, 37009.69, 34], [425642.0, 133488.54, 35],
+];
+
+export function isrMensualMexico({ ingreso, actualizacion, subsidioMonto, subsidioLimite, aplicarSubsidio }) {
+  const f = 1 + actualizacion / 100;
+  const tabla = ISR_MX_MENSUAL.map(([l, c, t]) => [l * f, c * f, t]);
+  let idx = -1;
+  tabla.forEach(([l], k) => { if (ingreso >= l) idx = k; });
+  const isr = idx < 0 ? 0 : tabla[idx][1] + (ingreso - tabla[idx][0]) * (tabla[idx][2] / 100);
+  const sub = aplicarSubsidio === 1 && ingreso <= subsidioLimite ? subsidioMonto : 0;
+  const retener = Math.max(0, isr - sub);
+  const remanente = Math.max(0, sub - isr);
+  const rows = tabla.map(([l, c, t], k) => ({ tramo: k + 1, desde: l, cuota: c, tasa: t, isr: k === idx ? isr : 0 }));
+  return {
+    summary: [
+      { label: 'ISR a retener en el mes', value: retener, fmt: 'money2', highlight: true },
+      { label: 'ISR causado según la tarifa', value: isr, fmt: 'money2' },
+      { label: 'Subsidio para el empleo aplicado', value: sub, fmt: 'money2' },
+      { label: 'Subsidio remanente a favor', value: remanente, fmt: 'money2' },
+      { label: 'Ingreso neto (antes de IMSS)', value: ingreso - retener + remanente, fmt: 'money2' },
+      { label: 'Tasa efectiva', value: ingreso > 0 ? (retener / ingreso) * 100 : 0, fmt: 'pct' },
+      { label: 'Tasa marginal', value: idx < 0 ? 0 : tabla[idx][2], fmt: 'pct' },
+    ],
+    columns: [
+      { key: 'tramo', label: 'Tramo', fmt: 'int' },
+      { key: 'desde', label: 'Límite inferior', fmt: 'money2' },
+      { key: 'cuota', label: 'Cuota fija', fmt: 'money2' },
+      { key: 'tasa', label: 'Tasa sobre excedente', fmt: 'pct' },
+      { key: 'isr', label: 'ISR en tu tramo', fmt: 'money2' },
+    ],
+    rows,
+    chart: {
+      labels: tabla.map((_, k) => `Tramo ${k + 1}`),
+      fmt: 'pct',
+      datasets: [{ label: 'Tasa marginal', data: tabla.map((x) => x[2]), kind: 'bar' }],
+    },
+  };
+}
+
+// ---------- 37. Pensión IMSS Ley 73 (México) ----------
+// [tope de veces UMA, cuantía básica %, incremento anual %] (art. 167 Ley del Seguro Social de 1973).
+const IMSS_GRUPOS = [
+  [1.0, 80.0, 0.563], [1.25, 77.11, 0.814], [1.5, 58.18, 1.178], [1.75, 49.23, 1.43], [2.0, 42.67, 1.615], [2.25, 37.65, 1.756],
+  [2.5, 33.68, 1.868], [2.75, 30.48, 1.958], [3.0, 27.83, 2.033], [3.25, 25.6, 2.096], [3.5, 23.7, 2.149], [3.75, 22.07, 2.195],
+  [4.0, 20.65, 2.235], [4.25, 19.39, 2.271], [4.5, 18.29, 2.302], [4.75, 17.3, 2.33], [5.0, 16.41, 2.355], [5.25, 15.61, 2.377],
+  [5.5, 14.88, 2.398], [5.75, 14.22, 2.417], [6.0, 13.62, 2.434], [Infinity, 13.0, 2.45],
+];
+const IMSS_FACTOR_EDAD = { 60: 75, 61: 80, 62: 85, 63: 90, 64: 95, 65: 100 };
+const IMSS_DIAS_MES = 30.4;
+
+export function pensionImss({ edad, semanas, salario, uma, conyuge, hijos }) {
+  const sal = Math.min(salario, uma * 25);
+  const veces = sal / uma;
+  const g = IMSS_GRUPOS.find(([tope]) => veces <= tope);
+  const exc = Math.max(0, semanas - 500);
+  const resto = exc % 52;
+  const anios = Math.floor(exc / 52) + (resto >= 27 ? 1 : resto >= 13 ? 0.5 : 0);
+  const pct = g[1] + g[2] * anios;
+  const factor = IMSS_FACTOR_EDAD[edad];
+  const cumple = semanas >= 500;
+  const base = cumple ? (sal * IMSS_DIAS_MES * pct * factor) / 10000 : 0;
+  const asig = base * (conyuge * 0.15 + hijos * 0.1);
+  const total = base + asig;
+  const rows = [
+    { concepto: 'Salario promedio diario considerado ($)', valor: sal },
+    { concepto: 'Salario en veces UMA', valor: veces },
+    { concepto: 'Cuantía básica (%)', valor: g[1] },
+    { concepto: 'Incrementos por años cotizados (%)', valor: g[2] * anios },
+    { concepto: 'Factor por edad (%)', valor: factor },
+    { concepto: 'Pensión base mensual ($)', valor: base },
+    { concepto: 'Asignaciones familiares ($)', valor: asig },
+  ];
+  return {
+    summary: [
+      { label: 'Pensión mensual estimada', value: total, fmt: 'money2', highlight: true },
+      { label: 'Pensión base (sin asignaciones)', value: base, fmt: 'money2' },
+      { label: 'Asignaciones familiares', value: asig, fmt: 'money2' },
+      { label: 'Aguinaldo anual de pensionado', value: total, fmt: 'money2' },
+      { label: 'Pensión sobre el salario mensual', value: (total / (sal * IMSS_DIAS_MES)) * 100, fmt: 'pct' },
+      { label: 'Años de cotización excedentes (sobre 500 semanas)', value: anios, fmt: 'num' },
+      { label: 'Cumple las 500 semanas mínimas', value: cumple ? 'Sí' : 'No', fmt: 'text' },
+    ],
+    columns: [
+      { key: 'concepto', label: 'Concepto', fmt: 'text' },
+      { key: 'valor', label: 'Valor', fmt: 'num' },
+    ],
+    rows,
+    chart: { labels: ['Pensión base', 'Asignaciones'], datasets: [{ label: 'Pesos por mes', data: [r2(base), r2(asig)], kind: 'bar' }] },
+  };
+}
+
+// ---------- 38. Pagas extras prorrateadas (España) ----------
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+const MESES_EXTRA = { 12: [], 13: [11], 14: [5, 11], 15: [2, 5, 11] };
+
+export function pagasExtrasEspana({ brutoAnual, pagas, irpf, ss }) {
+  const prorr = brutoAnual / 12;
+  const paga = brutoAnual / pagas;
+  const k = 1 - (irpf + ss) / 100;
+  const extras = MESES_EXTRA[pagas];
+  const rows = MESES.map((mes, m) => ({ mes, sin: paga * (extras.includes(m) ? 2 : 1) * k, con: prorr * k }));
+  return {
+    summary: [
+      { label: 'Bruto mensual con pagas prorrateadas', value: prorr, fmt: 'eur2', highlight: true },
+      { label: 'Bruto mensual sin prorratear (paga ordinaria)', value: paga, fmt: 'eur2' },
+      { label: 'Importe de cada paga extra', value: pagas > 12 ? paga : 0, fmt: 'eur2' },
+      { label: 'Neto mensual prorrateado (estimado)', value: prorr * k, fmt: 'eur2' },
+      { label: 'Neto mensual ordinario sin prorrata (estimado)', value: paga * k, fmt: 'eur2' },
+      { label: 'Neto en un mes con paga extra (estimado)', value: pagas > 12 ? paga * 2 * k : paga * k, fmt: 'eur2' },
+      { label: 'Neto anual (igual en ambos casos)', value: brutoAnual * k, fmt: 'eur2' },
+    ],
+    columns: [
+      { key: 'mes', label: 'Mes', fmt: 'text' },
+      { key: 'sin', label: 'Neto sin prorrata', fmt: 'eur2' },
+      { key: 'con', label: 'Neto con prorrata', fmt: 'eur2' },
+    ],
+    rows,
+    chart: {
+      labels: MESES,
+      fmt: 'eur',
+      datasets: [
+        { label: 'Neto sin prorrata', data: rows.map((x) => r2(x.sin)), kind: 'bar' },
+        { label: 'Neto con prorrata', data: rows.map((x) => r2(x.con)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+// ---------- 39. Hipoteca con carencia (España) ----------
+/** Durante la carencia se pagan solo intereses; luego, cuota francesa sobre el plazo restante. */
+export function hipotecaCarencia({ capital, anios, tipo, carencia }) {
+  const i = tipo / 100 / 12;
+  const n = anios * 12;
+  const c = Math.min(carencia, n - 1);
+  const cuotaCar = capital * i;
+  const cuotaDesp = pmt(capital, i, n - c);
+  const cuotaSin = pmt(capital, i, n);
+  let saldo = capital;
+  const rows = [];
+  let pagadoY = 0, intY = 0, capY = 0;
+  let totalCon = 0;
+  for (let m = 1; m <= n; m++) {
+    const int = saldo * i;
+    const cuota = m <= c ? cuotaCar : cuotaDesp;
+    const amort = cuota - int;
+    saldo -= amort;
+    pagadoY += cuota; intY += int; capY += amort; totalCon += cuota;
+    if (m % 12 === 0 || m === n) {
+      rows.push({ anio: Math.ceil(m / 12), pagado: pagadoY, intereses: intY, capital: capY, saldo: Math.max(0, saldo) });
+      pagadoY = 0; intY = 0; capY = 0;
+    }
+  }
+  const totalSin = cuotaSin * n;
+  return {
+    summary: [
+      { label: 'Cuota durante la carencia (solo intereses)', value: cuotaCar, fmt: 'eur2', highlight: true },
+      { label: 'Cuota después de la carencia', value: cuotaDesp, fmt: 'eur2' },
+      { label: 'Cuota sin carencia', value: cuotaSin, fmt: 'eur2' },
+      { label: 'Aumento de cuota frente a no tener carencia', value: cuotaDesp - cuotaSin, fmt: 'eur2' },
+      { label: 'Intereses totales con carencia', value: totalCon - capital, fmt: 'eur' },
+      { label: 'Intereses totales sin carencia', value: totalSin - capital, fmt: 'eur' },
+      { label: 'Sobrecoste por la carencia', value: totalCon - totalSin, fmt: 'eur' },
+    ],
+    columns: [
+      { key: 'anio', label: 'Año', fmt: 'int' },
+      { key: 'pagado', label: 'Pagado en el año', fmt: 'eur' },
+      { key: 'intereses', label: 'Intereses', fmt: 'eur' },
+      { key: 'capital', label: 'Capital amortizado', fmt: 'eur' },
+      { key: 'saldo', label: 'Saldo pendiente', fmt: 'eur' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Año ${x.anio}`),
+      stacked: true,
+      fmt: 'eur',
+      datasets: [
+        { label: 'Capital amortizado', data: rows.map((x) => r2(x.capital)), kind: 'bar', stack: 's' },
+        { label: 'Intereses', data: rows.map((x) => r2(x.intereses)), kind: 'bar', stack: 's' },
+      ],
+    },
+  };
+}
+
+// ---------- 40. Rentabilidad de alquiler (España) ----------
+export function rentabilidadAlquiler({ precio, gastosCompra, reforma, alquiler, mesesVacio, gastosAnuales, impuesto }) {
+  const inversion = precio * (1 + gastosCompra / 100) + reforma;
+  const brutoAnual = alquiler * 12;
+  const efectivo = alquiler * Math.max(0, 12 - mesesVacio);
+  const neto = efectivo - gastosAnuales;
+  const imp = Math.max(0, neto) * (impuesto / 100);
+  const rows = [
+    { concepto: 'Alquiler bruto teórico (12 meses)', anual: brutoAnual, mensual: brutoAnual / 12 },
+    { concepto: 'Alquiler cobrado (descontando vacío)', anual: efectivo, mensual: efectivo / 12 },
+    { concepto: 'Gastos anuales (IBI, comunidad, seguros…)', anual: -gastosAnuales, mensual: -gastosAnuales / 12 },
+    { concepto: 'Beneficio neto antes de impuestos', anual: neto, mensual: neto / 12 },
+    { concepto: 'Impuestos estimados', anual: -imp, mensual: -imp / 12 },
+    { concepto: 'Beneficio neto después de impuestos', anual: neto - imp, mensual: (neto - imp) / 12 },
+  ];
+  return {
+    summary: [
+      { label: 'Rentabilidad neta', value: (neto / inversion) * 100, fmt: 'pct', highlight: true },
+      { label: 'Rentabilidad bruta', value: (brutoAnual / precio) * 100, fmt: 'pct' },
+      { label: 'Rentabilidad neta después de impuestos', value: ((neto - imp) / inversion) * 100, fmt: 'pct' },
+      { label: 'Inversión total', value: inversion, fmt: 'eur' },
+      { label: 'Beneficio neto anual', value: neto, fmt: 'eur' },
+      { label: 'Años para recuperar la inversión', value: neto > 0 ? inversion / neto : NaN, fmt: 'num' },
+    ],
+    columns: [
+      { key: 'concepto', label: 'Concepto', fmt: 'text' },
+      { key: 'anual', label: 'Anual', fmt: 'eur' },
+      { key: 'mensual', label: 'Mensual', fmt: 'eur2' },
+    ],
+    rows,
+    chart: { labels: ['Alquiler cobrado', 'Gastos', 'Impuestos', 'Neto final'], fmt: 'eur', datasets: [{ label: 'Euros por año', data: [efectivo, gastosAnuales, imp, neto - imp].map(r2), kind: 'bar' }] },
+  };
+}
+
+// ---------- 41. Materiales por m² ----------
+const MORTERO_FACTOR_SECO = 1.3; // m³ de materiales secos por m³ de mortero colocado
+const CEMENTO_KG_M3 = 1440; // densidad aparente del cemento
+const BOLSA_KG = 50;
+
+export function materialesMuro({ area, largo, alto, espesor, junta, arena, desperdicio }) {
+  const w = 1 + desperdicio / 100;
+  const porM2 = 1 / (((largo + junta) / 100) * ((alto + junta) / 100));
+  const volLadrillo = (largo * alto * espesor) / 1e6;
+  const mortero = Math.max(0, espesor / 100 - porM2 * volLadrillo); // m³ por m²
+  const seco = mortero * MORTERO_FACTOR_SECO;
+  const cementoM3 = seco / (1 + arena);
+  const arenaM3 = (seco * arena) / (1 + arena);
+  const cantidades = (m2) => ({
+    ladrillos: Math.ceil(m2 * porM2 * w - 1e-9),
+    bolsas: Math.ceil((m2 * cementoM3 * CEMENTO_KG_M3 * w) / BOLSA_KG - 1e-9),
+    arena: m2 * arenaM3 * w,
+    mortero: m2 * mortero * w,
+    cementoKg: m2 * cementoM3 * CEMENTO_KG_M3 * w,
+  });
+  const tot = cantidades(area);
+  const rows = [0.25, 0.5, 0.75, 1, 1.25, 1.5].map((k) => ({ m2: area * k, ...cantidades(area * k) }));
+  return {
+    summary: [
+      { label: 'Ladrillos necesarios', value: tot.ladrillos, fmt: 'int', highlight: true },
+      { label: 'Bolsas de cemento de 50 kg', value: tot.bolsas, fmt: 'int' },
+      { label: 'Arena', value: tot.arena, fmt: 'm3' },
+      { label: 'Mortero de asiento', value: tot.mortero, fmt: 'm3' },
+      { label: 'Cemento total', value: tot.cementoKg, fmt: 'kg' },
+      { label: 'Ladrillos por m² (sin desperdicio)', value: porM2, fmt: 'num' },
+    ],
+    columns: [
+      { key: 'm2', label: 'Superficie (m²)', fmt: 'num' },
+      { key: 'ladrillos', label: 'Ladrillos', fmt: 'int' },
+      { key: 'bolsas', label: 'Bolsas de cemento', fmt: 'int' },
+      { key: 'arena', label: 'Arena (m³)', fmt: 'num' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `${r2(x.m2)} m²`),
+      fmt: 'num',
+      datasets: [
+        { label: 'Ladrillos', data: rows.map((x) => x.ladrillos), kind: 'bar' },
+        { label: 'Bolsas de cemento', data: rows.map((x) => x.bolsas), kind: 'line', axis: 'y1' },
+      ],
+    },
+  };
+}
+
+// ---------- 42. Litros de pintura ----------
+export function litrosPintura({ largo, ancho, alto, aberturas, techo, manos, rendimiento, desperdicio, lata, precio }) {
+  const paredes = Math.max(0, 2 * (largo + ancho) * alto - aberturas);
+  const cielo = techo === 1 ? largo * ancho : 0;
+  const area = paredes + cielo;
+  const porMano = (area / rendimiento) * (1 + desperdicio / 100);
+  const litros = porMano * manos;
+  const latas = Math.ceil(litros / lata - 1e-9);
+  const rows = [
+    { concepto: 'Paredes (descontadas las aberturas)', m2: paredes },
+    { concepto: 'Techo', m2: cielo },
+    { concepto: 'Superficie total a pintar', m2: area },
+    { concepto: 'Superficie total contando las manos', m2: area * manos },
+  ];
+  return {
+    summary: [
+      { label: 'Litros de pintura necesarios', value: litros, fmt: 'l', highlight: true },
+      { label: 'Latas a comprar', value: latas, fmt: 'int' },
+      { label: 'Superficie a pintar', value: area, fmt: 'm2' },
+      { label: 'Litros por mano', value: porMano, fmt: 'l' },
+      { label: 'Pintura sobrante', value: latas * lata - litros, fmt: 'l' },
+      { label: 'Costo estimado', value: latas * lata * precio, fmt: 'money' },
+    ],
+    columns: [{ key: 'concepto', label: 'Concepto', fmt: 'text' }, { key: 'm2', label: 'Superficie (m²)', fmt: 'num' }],
+    rows,
+    chart: { labels: ['Paredes', 'Techo', 'Total'], fmt: 'num', datasets: [{ label: 'm²', data: rows.slice(0, 3).map((x) => r2(x.m2)), kind: 'bar' }] },
+  };
+}
+
+// ---------- 43. Frigorías / BTU ----------
+const FRIG_PERSONA = 125; // frigorías/h por persona adicional (se asumen 2 incluidas en el factor por m³)
+const FRIG_POR_W = 0.86; // 1 W = 0.86 kcal/h
+const FRIG_A_BTU = 3.968;
+const FRIG_A_KW = 0.001163;
+const CAPACIDADES = [1500, 2250, 3000, 4500, 6000, 9000, 12000, 18000, 24000];
+
+export function frigoriasBtu({ largo, ancho, alto, clima, sol, personas, equipos }) {
+  const vol = largo * ancho * alto;
+  const base = vol * clima;
+  const conSol = base * sol;
+  const gente = Math.max(0, personas - 2) * FRIG_PERSONA;
+  const aparatos = equipos * FRIG_POR_W;
+  const total = conSol + gente + aparatos;
+  const sug = CAPACIDADES.find((c) => c >= total) ?? Math.ceil(total / 1000) * 1000;
+  const rows = [
+    { concepto: 'Volumen del ambiente (m³)', valor: vol },
+    { concepto: 'Carga base por volumen y clima', valor: base },
+    { concepto: 'Recargo por exposición al sol', valor: conSol - base },
+    { concepto: 'Personas adicionales (más de 2)', valor: gente },
+    { concepto: 'Equipos eléctricos', valor: aparatos },
+    { concepto: 'Total frigorías/h', valor: total },
+  ];
+  return {
+    summary: [
+      { label: 'Frigorías por hora necesarias', value: total, fmt: 'frig', highlight: true },
+      { label: 'Equivalente en BTU/h', value: total * FRIG_A_BTU, fmt: 'btu' },
+      { label: 'Potencia térmica', value: total * FRIG_A_KW, fmt: 'kw' },
+      { label: 'Capacidad comercial sugerida', value: sug, fmt: 'frig' },
+      { label: 'Capacidad sugerida en BTU/h', value: sug * FRIG_A_BTU, fmt: 'btu' },
+      { label: 'Volumen del ambiente', value: vol, fmt: 'm3' },
+    ],
+    columns: [{ key: 'concepto', label: 'Concepto', fmt: 'text' }, { key: 'valor', label: 'Valor', fmt: 'num' }],
+    rows,
+    chart: { labels: ['Base', 'Sol', 'Personas', 'Equipos'], fmt: 'num', datasets: [{ label: 'Frigorías/h', data: [base, conSol - base, gente, aparatos].map(r2), kind: 'bar' }] },
+  };
+}
+
+// ---------- 44. Combustible y costo de viaje ----------
+export function combustibleViaje({ distancia, tramos, consumo, precio, peajes, personas, viajes }) {
+  const km = distancia * tramos;
+  const litros = (km * consumo) / 100;
+  const comb = litros * precio;
+  const peajeTotal = peajes * tramos;
+  const total = comb + peajeTotal;
+  const rows = [
+    { concepto: 'Distancia total (km)', valor: km },
+    { concepto: 'Combustible (litros)', valor: litros },
+    { concepto: 'Costo del combustible', valor: comb },
+    { concepto: 'Peajes y estacionamiento', valor: peajeTotal },
+    { concepto: 'Costo total del viaje', valor: total },
+  ];
+  return {
+    summary: [
+      { label: 'Costo total del viaje', value: total, fmt: 'money', highlight: true },
+      { label: 'Combustible necesario', value: litros, fmt: 'l' },
+      { label: 'Costo del combustible', value: comb, fmt: 'money' },
+      { label: 'Costo por persona', value: total / personas, fmt: 'money' },
+      { label: 'Costo por kilómetro', value: km > 0 ? total / km : 0, fmt: 'money2' },
+      { label: 'Costo mensual según viajes', value: total * viajes, fmt: 'money' },
+    ],
+    columns: [{ key: 'concepto', label: 'Concepto', fmt: 'text' }, { key: 'valor', label: 'Valor', fmt: 'num' }],
+    rows,
+    chart: { labels: ['Combustible', 'Peajes', 'Total'], datasets: [{ label: 'Importe', data: [comb, peajeTotal, total].map(r2), kind: 'bar' }] },
+  };
+}
+
+// ---------- 45. Paneles solares y baterías ----------
+export function dimensionadorSolar({ consumoMensual, hsp, rendimiento, panelW, autonomia, dod, bateriaKwh, picoKw }) {
+  const diario = consumoMensual / 30;
+  const kwpNecesarios = diario / (hsp * (rendimiento / 100));
+  const paneles = Math.ceil((kwpNecesarios * 1000) / panelW - 1e-9);
+  const kwp = (paneles * panelW) / 1000;
+  const generacion = kwp * hsp * (rendimiento / 100) * 30;
+  const energiaBat = (diario * autonomia) / (dod / 100);
+  const baterias = Math.ceil(energiaBat / bateriaKwh - 1e-9);
+  const inversor = picoKw * 1.25;
+  const rows = [
+    { componente: 'Paneles solares', cantidad: paneles, nota: `${panelW} W cada uno, ${r2(kwp)} kWp en total` },
+    { componente: 'Baterías', cantidad: baterias, nota: `${bateriaKwh} kWh cada una, ${r2(energiaBat)} kWh de banco` },
+    { componente: 'Inversor (kW)', cantidad: r2(inversor), nota: 'Pico simultáneo con 25 % de margen' },
+  ];
+  return {
+    summary: [
+      { label: 'Paneles necesarios', value: paneles, fmt: 'int', highlight: true },
+      { label: 'Potencia instalada', value: kwp, fmt: 'kwp' },
+      { label: 'Generación mensual estimada', value: generacion, fmt: 'kwh' },
+      { label: 'Cobertura del consumo', value: Math.min(100, (generacion / consumoMensual) * 100), fmt: 'pct' },
+      { label: 'Baterías necesarias', value: baterias, fmt: 'int' },
+      { label: 'Capacidad del banco de baterías', value: energiaBat, fmt: 'kwh' },
+      { label: 'Inversor sugerido', value: inversor, fmt: 'kw' },
+    ],
+    columns: [{ key: 'componente', label: 'Componente', fmt: 'text' }, { key: 'cantidad', label: 'Cantidad', fmt: 'num' }, { key: 'nota', label: 'Detalle', fmt: 'text' }],
+    rows,
+    chart: { labels: ['Consumo mensual', 'Generación mensual'], fmt: 'kwh', datasets: [{ label: 'kWh por mes', data: [consumoMensual, generacion].map(r2), kind: 'bar' }] },
+  };
+}
+
+// ---------- 46. Frecuencia cardíaca por zonas (Karvonen) ----------
+const KARVONEN_ZONAS = [[50, 60, 'Zona 1 · Recuperación'], [60, 70, 'Zona 2 · Base aeróbica'], [70, 80, 'Zona 3 · Aeróbica intensa'], [80, 90, 'Zona 4 · Umbral'], [90, 100, 'Zona 5 · Máximo esfuerzo']];
+
+/** formula 1: 220 − edad. formula 2: Tanaka (208 − 0,7 × edad). Si `fcMaxMedida` > 0 se usa ese valor. */
+export function karvonenZonas({ edad, reposo, formula, fcMaxMedida }) {
+  const fcMax = fcMaxMedida > 0 ? fcMaxMedida : formula === 1 ? 220 - edad : 208 - 0.7 * edad;
+  const reserva = fcMax - reposo;
+  const zonas = KARVONEN_ZONAS.map(([a, b, nombre]) => ({ zona: nombre, rango: `${a}–${b} %`, min: Math.round((reserva * a) / 100 + reposo), max: Math.round((reserva * b) / 100 + reposo) }));
+  return {
+    summary: [
+      { label: 'Frecuencia cardíaca máxima', value: fcMax, fmt: 'bpm', highlight: true },
+      { label: 'Reserva cardíaca', value: reserva, fmt: 'bpm' },
+      { label: 'Zona 2 (base aeróbica) desde', value: zonas[1].min, fmt: 'bpm' },
+      { label: 'Zona 2 hasta', value: zonas[1].max, fmt: 'bpm' },
+      { label: 'Zona 4 (umbral) desde', value: zonas[3].min, fmt: 'bpm' },
+      { label: 'Zona 4 hasta', value: zonas[3].max, fmt: 'bpm' },
+    ],
+    columns: [{ key: 'zona', label: 'Zona', fmt: 'text' }, { key: 'rango', label: '% de reserva', fmt: 'text' }, { key: 'min', label: 'Desde (lpm)', fmt: 'int' }, { key: 'max', label: 'Hasta (lpm)', fmt: 'int' }],
+    rows: zonas,
+    chart: { labels: zonas.map((z) => z.zona.split(' · ')[0]), fmt: 'int', datasets: [{ label: 'Desde (lpm)', data: zonas.map((z) => z.min), kind: 'bar' }, { label: 'Hasta (lpm)', data: zonas.map((z) => z.max), kind: 'bar' }] },
+  };
+}
+
+// ---------- 47. Hidratación diaria ----------
+const AGUA_ML_KG = 35; // ml de agua por kg de peso corporal
+const AGUA_ML_MIN = 12; // ml extra por minuto de ejercicio
+
+export function hidratacionDiaria({ peso, minutos, clima }) {
+  const base = ((peso * AGUA_ML_KG) / 1000) * clima;
+  const extra = (minutos * AGUA_ML_MIN) / 1000;
+  const total = base + extra;
+  const franjas = [['Mañana (6 a 12 h)', 0.35], ['Tarde (12 a 18 h)', 0.4], ['Noche (18 a 22 h)', 0.25]];
+  const rows = franjas.map(([franja, p]) => ({ franja, pct: p * 100, litros: total * p }));
+  return {
+    summary: [
+      { label: 'Agua diaria recomendada', value: total, fmt: 'l', highlight: true },
+      { label: 'Necesidad base', value: base, fmt: 'l' },
+      { label: 'Extra por ejercicio', value: extra, fmt: 'l' },
+      { label: 'Vasos de 250 ml', value: total * 4, fmt: 'num' },
+      { label: 'Botellas de 500 ml', value: total * 2, fmt: 'num' },
+      { label: 'Ritmo mientras estás despierto (ml/h)', value: (total * 1000) / 16, fmt: 'int' },
+    ],
+    columns: [{ key: 'franja', label: 'Franja', fmt: 'text' }, { key: 'pct', label: '% del día', fmt: 'pct' }, { key: 'litros', label: 'Litros', fmt: 'num' }],
+    rows,
+    chart: { labels: rows.map((x) => x.franja), fmt: 'l', datasets: [{ label: 'Litros', data: rows.map((x) => r2(x.litros)), kind: 'bar' }] },
+  };
+}
+
+// ---------- 48. Ritmo de carrera ----------
+const RIEGEL = 1.06;
+const CARRERAS = [[5, '5K'], [10, '10K'], [21.0975, 'Media maratón (21K)'], [42.195, 'Maratón (42K)']];
+
+export function ritmoCarrera({ distancia, horas, minutos, segundos }) {
+  const total = horas * 3600 + minutos * 60 + segundos;
+  const ritmo = total / distancia;
+  const rows = CARRERAS.map(([d, nombre]) => {
+    const cte = ritmo * d;
+    const rie = total * Math.pow(d / distancia, RIEGEL);
+    return { carrera: nombre, constante: hms(cte), riegel: hms(rie), ritmoRiegel: hms(rie / d), segConstante: cte, segRiegel: rie };
+  });
+  return {
+    summary: [
+      { label: 'Ritmo (min/km)', value: hms(ritmo), fmt: 'text', highlight: true },
+      { label: 'Velocidad media', value: (distancia / total) * 3600, fmt: 'kmh' },
+      { label: 'Tiempo total', value: hms(total), fmt: 'text' },
+      { label: '5K a ritmo constante', value: rows[0].constante, fmt: 'text' },
+      { label: '10K a ritmo constante', value: rows[1].constante, fmt: 'text' },
+      { label: 'Media maratón a ritmo constante', value: rows[2].constante, fmt: 'text' },
+      { label: 'Maratón a ritmo constante', value: rows[3].constante, fmt: 'text' },
+    ],
+    columns: [
+      { key: 'carrera', label: 'Distancia', fmt: 'text' },
+      { key: 'constante', label: 'Tiempo (ritmo constante)', fmt: 'text' },
+      { key: 'riegel', label: 'Tiempo (con fatiga, Riegel)', fmt: 'text' },
+      { key: 'ritmoRiegel', label: 'Ritmo con fatiga (min/km)', fmt: 'text' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => x.carrera),
+      fmt: 'num',
+      datasets: [{ label: 'Ritmo constante (min)', data: rows.map((x) => r2(x.segConstante / 60)), kind: 'bar' }, { label: 'Con fatiga, Riegel (min)', data: rows.map((x) => r2(x.segRiegel / 60)), kind: 'bar' }],
+    },
+  };
+}
+
+// ---------- 49. Horas trabajadas y horas extra ----------
+export function horasExtra({ sueldo, divisor, dias, horasDia, he50, he100, rec50, rec100 }) {
+  const vh = sueldo / divisor;
+  const v50 = vh * (1 + rec50 / 100);
+  const v100 = vh * (1 + rec100 / 100);
+  const i50 = he50 * v50;
+  const i100 = he100 * v100;
+  const normales = dias * horasDia;
+  const rows = [
+    { concepto: 'Horas normales', horas: normales, valor: vh, importe: sueldo },
+    { concepto: `Horas extra con recargo del ${rec50} %`, horas: he50, valor: v50, importe: i50 },
+    { concepto: `Horas extra con recargo del ${rec100} %`, horas: he100, valor: v100, importe: i100 },
+  ];
+  return {
+    summary: [
+      { label: 'Remuneración bruta total', value: sueldo + i50 + i100, fmt: 'money', highlight: true },
+      { label: 'Valor de la hora normal', value: vh, fmt: 'money2' },
+      { label: 'Valor de la hora extra (recargo menor)', value: v50, fmt: 'money2' },
+      { label: 'Valor de la hora extra (recargo mayor)', value: v100, fmt: 'money2' },
+      { label: 'Importe de horas extra', value: i50 + i100, fmt: 'money' },
+      { label: 'Horas trabajadas en total', value: normales + he50 + he100, fmt: 'hs' },
+    ],
+    columns: [{ key: 'concepto', label: 'Concepto', fmt: 'text' }, { key: 'horas', label: 'Horas', fmt: 'num' }, { key: 'valor', label: 'Valor por hora', fmt: 'money2' }, { key: 'importe', label: 'Importe', fmt: 'money' }],
+    rows,
+    chart: { labels: ['Sueldo base', 'Extras (recargo menor)', 'Extras (recargo mayor)'], datasets: [{ label: 'Importe', data: [sueldo, i50, i100].map(r2), kind: 'bar' }] },
+  };
+}
+
+// ---------- 50. Nota necesaria (promedio ponderado) ----------
+export function notaNecesaria({ n1, p1, n2, p2, n3, p3, aprobar, maxNota }) {
+  const usado = Math.min(100, p1 + p2 + p3);
+  const resto = Math.max(0, 100 - usado);
+  const puntos = (n1 * p1 + n2 * p2 + n3 * p3) / 100;
+  const necesaria = resto > 0 ? (aprobar - puntos) / (resto / 100) : NaN;
+  const promedio = usado > 0 ? puntos / (usado / 100) : 0;
+  let estado;
+  if (resto === 0) estado = puntos >= aprobar ? 'Aprobado' : 'Desaprobado';
+  else if (necesaria <= 0) estado = 'Ya aprobaste';
+  else if (necesaria <= maxNota) estado = 'Es posible aprobar';
+  else estado = 'No alcanzable';
+  const rows = Array.from({ length: 10 }, (_, k) => {
+    const objetivo = (maxNota * (k + 1)) / 10;
+    return { objetivo, necesaria: resto > 0 ? Math.max(0, (objetivo - puntos) / (resto / 100)) : NaN };
+  });
+  return {
+    summary: [
+      { label: 'Nota necesaria en lo que falta', value: resto > 0 ? Math.max(0, necesaria) : NaN, fmt: 'num', highlight: true },
+      { label: 'Estado', value: estado, fmt: 'text' },
+      { label: 'Promedio ponderado actual', value: promedio, fmt: 'num' },
+      { label: 'Peso que falta evaluar', value: resto, fmt: 'pct' },
+      { label: 'Puntos acumulados', value: puntos, fmt: 'num' },
+    ],
+    columns: [{ key: 'objetivo', label: 'Nota final objetivo', fmt: 'num' }, { key: 'necesaria', label: 'Nota necesaria en lo que falta', fmt: 'num' }],
+    rows,
+    chart: { labels: rows.map((x) => String(r2(x.objetivo))), fmt: 'num', datasets: [{ label: 'Nota necesaria', data: rows.map((x) => (Number.isFinite(x.necesaria) ? r2(x.necesaria) : 0)), kind: 'bar' }] },
+  };
+}
+
 export const engines = {
   'interes-compuesto': interesCompuesto,
   'inflacion-acumulada': inflacionAcumulada,
@@ -1136,4 +2120,29 @@ export const engines = {
   'edad-exacta': edadExacta,
   'tiempo-descarga': tiempoDescarga,
   'proporcion-aurea': proporcionAurea,
+  'interes-simple-vs-compuesto': interesSimpleVsCompuesto,
+  'amortizacion-anticipada': amortizacionAnticipada,
+  'simulador-dca': simuladorDca,
+  'dividendos-yield': dividendosYield,
+  'punto-equilibrio': puntoEquilibrio,
+  'recategorizacion-monotributo': recategorizacionMonotributo,
+  'cuotas-vs-contado': cuotasVsContado,
+  'vacaciones-proporcionales': vacacionesProporcionales,
+  'indemnizacion-art-245': indemnizacionArt245,
+  'dolar-tarjeta': dolarTarjeta,
+  'isr-mensual-mexico': isrMensualMexico,
+  'pension-imss': pensionImss,
+  'pagas-extras-espana': pagasExtrasEspana,
+  'hipoteca-carencia': hipotecaCarencia,
+  'rentabilidad-alquiler': rentabilidadAlquiler,
+  'materiales-muro': materialesMuro,
+  'litros-pintura': litrosPintura,
+  'frigorias-btu': frigoriasBtu,
+  'combustible-viaje': combustibleViaje,
+  'dimensionador-solar': dimensionadorSolar,
+  'karvonen-zonas': karvonenZonas,
+  'hidratacion-diaria': hidratacionDiaria,
+  'ritmo-carrera': ritmoCarrera,
+  'horas-extra': horasExtra,
+  'nota-necesaria': notaNecesaria,
 };

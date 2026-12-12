@@ -16,7 +16,7 @@ Portal 100 % estático (Astro SSG + Tailwind v4 + Chart.js), en español, optimi
 |---|---|---|
 | Datos | `data/calculadoras.json` | Array de calculadoras: metadatos SEO, inputs, textos educativos, FAQ |
 | Motores | `src/lib/engines.js` | Funciones **puras** (sin DOM) registradas en `export const engines = { 'engine-id': fn }` |
-| Formatos | `src/lib/format.js` | `format(valor, fmt)` en `es-AR`: `money`, `money2`, `eur`, `eur2`, `usd`, `pct`, `int`, `num`, `num4`, `kg`, `g`, `kcal`, `kwh`, `mbps`, `text` |
+| Formatos | `src/lib/format.js` | `format(valor, fmt)` en `es-AR`: `money`, `money2`, `eur`, `eur2`, `usd`, `pct`, `int`, `num`, `num4`, `kg`, `g`, `kcal`, `kwh`, `mbps`, `m2`, `m3`, `l`, `frig`, `btu`, `kw`, `kwp`, `bpm`, `kmh`, `hs`, `text` |
 | UI calculadora | `src/components/Calculadora.astro` | Inputs, sliders, resumen, gráfico, tabla, copiar/reiniciar |
 | Página | `src/pages/calculadora/[slug].astro` | SEO, JSON-LD (`WebApplication` + `FAQPage`), contenido educativo, 4 relacionadas |
 | Portada | `src/pages/index.astro` | Secciones por categoría, chips de filtro y buscador (si hay más de 10) |
