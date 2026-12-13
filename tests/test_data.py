@@ -7,6 +7,9 @@ from pathlib import Path
 DATA = json.loads((Path(__file__).resolve().parent.parent / "data" / "calculadoras.json").read_text(encoding="utf-8"))
 ENGINES = set(re.findall(r"^\s*'?([\w-]+)'?:", (Path(__file__).resolve().parent.parent / "src/lib/engines.js").read_text(encoding="utf-8").split("export const engines")[1], re.M))
 
+LOTE_3 = {"plazo-fijo-uva-vs-tradicional", "interes-compuesto-aportes", "cuotas-sin-interes-vs-contado",
+          "pago-minimo-tarjeta-credito", "rendimiento-ahorro-dolares", "punto-de-equilibrio-negocio"}
+
 
 class TestDatos(unittest.TestCase):
     def test_slugs_unicos(self):
@@ -26,7 +29,7 @@ class TestDatos(unittest.TestCase):
     def test_contenido_educativo(self):
         for c in DATA:
             self.assertIn(c["engine"], ENGINES, c["slug"])
-            self.assertEqual(len(c["faq"]), 3, c["slug"])
+            self.assertGreaterEqual(len(c["faq"]), 4 if c["slug"] in LOTE_3 else 3, c["slug"])
             self.assertTrue(c["comoFunciona"] and c["ejemplo"] and c["formula"]["texto"], c["slug"])
 
     def test_inputs_validos(self):

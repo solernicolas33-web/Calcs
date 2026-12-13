@@ -1734,5 +1734,122 @@ class TestLote2Cruce(unittest.TestCase):
             self.assertEqual(r["summary"][1], estado, c)
 
 
+class TestLote3(unittest.TestCase):
+    """Lote 3: valores a mano y referencias independientes contra los motores JS."""
+
+    def test_uva_vs_tradicional(self):
+        casos = [dict(monto=m, dias=d, inflacion=i, tasaUva=u, tna=t) for m in (10000, 1000000) for d in (90, 180) for i in (0, 1.2, 2, 7.5) for u in (0, 1) for t in (0, 22, 60)]
+        for c, r in zip(casos, lote([("uva-vs-tradicional", c) for c in casos])):
+            meses = c["dias"] // 30
+            trad = c["monto"]
+            uva = c["monto"]
+            for _ in range(meses):
+                trad += trad * c["tna"] / 100 * 30 / 365
+                uva *= 1 + c["inflacion"] / 100
+            factor = uva / c["monto"]
+            uva *= 1 + c["tasaUva"] / 100 * c["dias"] / 365
+            self.assertTrue(close(r["summary"][2], uva), c)
+            self.assertTrue(close(r["summary"][3], trad), c)
+            self.assertTrue(close(r["summary"][1], uva - trad), c)
+            self.assertTrue(close(r["summary"][4], uva / factor - c["monto"]), c)
+            self.assertTrue(close(r["summary"][5], trad / factor - c["monto"]), c)
+            # con la inflación de empate, ambos plazos fijos terminan igual
+            empate = 1 + r["summary"][6] / 100
+            self.assertTrue(close(c["monto"] * empate ** meses * (1 + c["tasaUva"] / 100 * c["dias"] / 365), trad), c)
+
+    def test_interes_aportes(self):
+        casos = [dict(capital=C, aporte=a, tasa=t, anios=y, frecuencia=f, momento=mo) for C in (0, 5000) for a in (0, 200) for t in (0, 7, 40) for y in (1, 25) for f in (1, 2, 4, 12, 365) for mo in (0, 1)]
+        for c, r in zip(casos, lote([("interes-aportes", c) for c in casos])):
+            i = (1 + c["tasa"] / 100 / c["frecuencia"]) ** (c["frecuencia"] / 12) - 1
+            n = c["anios"] * 12
+            anualidad = n if i == 0 else ((1 + i) ** n - 1) / i
+            saldo = c["capital"] * (1 + i) ** n + c["aporte"] * anualidad * ((1 + i) if c["momento"] == 1 else 1)
+            aportado = c["capital"] + c["aporte"] * n
+            self.assertTrue(close(r["summary"][0], saldo), c)
+            self.assertTrue(close(r["summary"][1], aportado), c)
+            self.assertTrue(close(r["summary"][2], saldo - aportado), c)
+            self.assertEqual(len(r["rows"]), c["anios"])
+        # con capitalización mensual y aporte a fin de mes coincide con la calculadora clásica
+        r = lote([("interes-aportes", dict(capital=10000, aporte=500, tasa=8, anios=20, frecuencia=12, momento=0))])[0]
+        self.assertTrue(close(r["summary"][0], ref_interes_compuesto(10000, 500, 8, 20)[0]))
+
+    def test_cuotas_comparador(self):
+        casos = [dict(precio=600000, descuento=d, inflacion=i, recargo3=0, recargo6=5, recargo12=r12, recargo18=35, primerPago=p) for d in (0, 15, 30) for i in (0, 2, 9) for r12 in (0, 15) for p in (0, 1)]
+        for c, r in zip(casos, lote([("cuotas-comparador", c) for c in casos])):
+            contado = c["precio"] * (1 - c["descuento"] / 100)
+            vps = {"Pagar de contado": contado}
+            for n, fila in zip((3, 6, 12, 18), r["rows"][1:]):
+                total = c["precio"] * (1 + c[f"recargo{n}"] / 100)
+                vp = sum(total / n / (1 + c["inflacion"] / 100) ** (k + c["primerPago"]) for k in range(n))
+                vps[f"Pagar en {n} cuotas"] = vp
+                self.assertTrue(close(fila["presente"], vp), c)
+                if fila["empate"] is not None and fila["empate"] > 0:
+                    t = fila["empate"] / 100
+                    self.assertTrue(close(sum(total / n / (1 + t) ** (k + c["primerPago"]) for k in range(n)), contado), c)
+            self.assertTrue(close(r["summary"][1], min(vps.values())), c)
+            self.assertTrue(close(vps[r["summary"][0]], min(vps.values())), c)
+
+    def test_pago_minimo_a_mano(self):
+        base = dict(modo=3, deuda=1000, tna=12, iva=0, pctMin=5, piso=0, limite=1000, pagoFijo=510, cargos=0)
+        r = lote([("pago-minimo-tarjeta", base)])[0]
+        # mes 1: 1000 + 10 - 510 = 500; mes 2: 500 + 5 = 505
+        self.assertEqual(r["summary"][0], "2 meses")
+        self.assertTrue(close(r["summary"][2], 15))
+        self.assertTrue(close(r["summary"][4], 1015))
+
+    def test_pago_minimo_banxico_y_porcentaje(self):
+        mx = dict(modo=2, deuda=20000, tna=60, iva=16, pctMin=5, piso=0, limite=30000, pagoFijo=100, cargos=0)
+        ar = dict(mx, modo=1, iva=21, piso=1000)
+        rm, ra = lote([("pago-minimo-tarjeta", mx), ("pago-minimo-tarjeta", ar)])
+        self.assertTrue(close(rm["summary"][1], max(0.015 * 20000 + 1000 * 1.16, 0.0125 * 30000)))
+        self.assertTrue(close(ra["summary"][1], 0.05 * 20000 + 1000 * 1.21))
+        for r in (rm, ra):
+            self.assertTrue(close(r["summary"][4], 20000 + r["summary"][2] + r["summary"][3]))
+            self.assertTrue(close(sum(f["capital"] for f in r["rows"]), 20000))
+            self.assertEqual(r["rows"][-1]["saldo"], 0)
+
+    def test_pago_minimo_cuota_12_y_nunca(self):
+        c = dict(modo=3, deuda=500000, tna=80, iva=21, pctMin=5, piso=0, limite=1000, pagoFijo=100, cargos=0)
+        r = lote([("pago-minimo-tarjeta", c)])[0]
+        self.assertEqual(r["summary"][0], "No se salda con ese pago")
+        self.assertIsNone(r["summary"][4])
+        cuota = r["summary"][7]
+        r2 = lote([("pago-minimo-tarjeta", dict(c, pagoFijo=cuota + 0.001))])[0]
+        self.assertEqual(r2["summary"][0], "1 año")
+
+    def test_ahorro_dolares(self):
+        casos = [dict(inicial=i, aporte=a, apyCuenta=c1, apyStaking=c2, anios=y, inflacionUsd=f) for i in (0, 3000) for a in (0, 100) for c1 in (0, 3.5) for c2 in (6, 12) for y in (1, 10) for f in (0, 3)]
+        for c, r in zip(casos, lote([("ahorro-dolares", c) for c in casos])):
+            n = c["anios"] * 12
+
+            def vf(apy):
+                i = (1 + apy / 100) ** (1 / 12) - 1
+                return c["inicial"] * (1 + apy / 100) ** c["anios"] + c["aporte"] * (n if i == 0 else ((1 + i) ** n - 1) / i)
+
+            quieto = c["inicial"] + c["aporte"] * n
+            self.assertTrue(close(r["summary"][0], vf(c["apyStaking"])), c)
+            self.assertTrue(close(r["summary"][1], vf(c["apyCuenta"])), c)
+            self.assertTrue(close(r["summary"][2], quieto), c)
+            self.assertTrue(close(r["summary"][5], quieto / (1 + c["inflacionUsd"] / 100) ** c["anios"]), c)
+
+    def test_equilibrio_negocio(self):
+        casos = [dict(alquiler=a, sueldos=900000, servicios=150000, otros=0, precio=p, costoVariable=3200, comision=co, dias=26, ganancia=g) for a in (0, 400000) for p in (4000, 8000) for co in (0, 8) for g in (0, 800000)]
+        for c, r in zip(casos, lote([("equilibrio-negocio", c) for c in casos])):
+            fijos = c["alquiler"] + c["sueldos"] + c["servicios"] + c["otros"]
+            mc = c["precio"] * (1 - c["comision"] / 100) - c["costoVariable"]
+            be = math.ceil(fijos / mc - 1e-9)
+            self.assertEqual(r["summary"][0], be, c)
+            self.assertTrue(close(r["summary"][1], be * c["precio"]), c)
+            self.assertEqual(r["summary"][6], math.ceil((fijos + c["ganancia"]) / mc - 1e-9), c)
+            self.assertGreaterEqual(be * mc, fijos - 1e-6)
+            self.assertLess((be - 1) * mc, fijos)
+
+    def test_equilibrio_sin_margen(self):
+        c = dict(alquiler=1000, sueldos=0, servicios=0, otros=0, precio=100, costoVariable=100, comision=8, dias=26, ganancia=0)
+        r = lote([("equilibrio-negocio", c)])[0]
+        self.assertEqual(r["summary"][0], "No hay punto de equilibrio")
+        self.assertIsNone(r["summary"][1])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2094,6 +2094,320 @@ export function notaNecesaria({ n1, p1, n2, p2, n3, p3, aprobar, maxNota }) {
   };
 }
 
+// ---------- Lote 3 ----------
+
+/** Plazo fijo UVA vs tradicional renovado cada 30 días, al vencimiento (90/180 días). */
+export function uvaVsTradicional({ monto, dias, inflacion, tasaUva, tna }) {
+  const meses = dias / 30;
+  const calc = (pi) => {
+    const factor = Math.pow(1 + pi, meses);
+    const uva = monto * factor * (1 + (tasaUva / 100) * (dias / 365));
+    const trad = monto * Math.pow(1 + (tna / 100) * (30 / 365), meses);
+    return { uva, trad, factor };
+  };
+  const { uva, trad, factor } = calc(inflacion / 100);
+  const equilibrio = (Math.pow(trad / (monto * (1 + (tasaUva / 100) * (dias / 365))), 1 / meses) - 1) * 100;
+  const dif = uva - trad;
+  const escenarios = [...new Set([-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((d) => r2(Math.max(0, inflacion + d))))];
+  const rows = escenarios.map((e) => {
+    const x = calc(e / 100);
+    return { inflacion: e, uva: x.uva, trad: x.trad, dif: x.uva - x.trad, realUva: x.uva / x.factor - monto, realTrad: x.trad / x.factor - monto };
+  });
+  return {
+    summary: [
+      { label: 'Conviene', value: dif > 0.5 ? 'Plazo fijo UVA' : dif < -0.5 ? 'Plazo fijo tradicional' : 'Es indiferente', fmt: 'text', highlight: true },
+      { label: 'Diferencia neta UVA − tradicional', value: dif, fmt: 'money' },
+      { label: 'Monto final UVA', value: uva, fmt: 'money' },
+      { label: 'Monto final tradicional', value: trad, fmt: 'money' },
+      { label: 'Ganancia real UVA (en pesos de hoy)', value: uva / factor - monto, fmt: 'money' },
+      { label: 'Ganancia real tradicional (en pesos de hoy)', value: trad / factor - monto, fmt: 'money' },
+      { label: 'Inflación mensual que los empata', value: equilibrio, fmt: 'pct' },
+    ],
+    columns: [
+      { key: 'inflacion', label: 'Inflación mensual', fmt: 'pct' },
+      { key: 'uva', label: 'Final UVA', fmt: 'money' },
+      { key: 'trad', label: 'Final tradicional', fmt: 'money' },
+      { key: 'dif', label: 'UVA − tradicional', fmt: 'money' },
+      { key: 'realUva', label: 'Ganancia real UVA', fmt: 'money' },
+      { key: 'realTrad', label: 'Ganancia real tradicional', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `${String(x.inflacion).replace('.', ',')} % mensual`),
+      datasets: [
+        { label: 'Monto final UVA', data: rows.map((x) => r2(x.uva)), kind: 'bar' },
+        { label: 'Monto final tradicional', data: rows.map((x) => r2(x.trad)), kind: 'bar' },
+      ],
+    },
+  };
+}
+
+/** Interés compuesto con aportes mensuales, frecuencia de capitalización y momento del aporte. */
+export function interesAportes({ capital, aporte, tasa, anios, frecuencia, momento }) {
+  const tea = Math.pow(1 + tasa / 100 / frecuencia, frecuencia) - 1;
+  const m = Math.pow(1 + tea, 1 / 12) - 1;
+  let saldo = capital;
+  let aportado = capital;
+  let cruce = 0;
+  const rows = [];
+  for (let y = 1; y <= anios; y++) {
+    let interesAnio = 0;
+    for (let k = 0; k < 12; k++) {
+      if (momento === 1) saldo += aporte;
+      const g = saldo * m;
+      interesAnio += g;
+      saldo += g;
+      if (momento !== 1) saldo += aporte;
+      aportado += aporte;
+    }
+    if (!cruce && aporte > 0 && interesAnio > aporte * 12) cruce = y;
+    rows.push({ anio: y, interesAnio, aportado, intereses: saldo - aportado, saldo });
+  }
+  const intereses = saldo - aportado;
+  return {
+    summary: [
+      { label: 'Capital final', value: saldo, fmt: 'money', highlight: true },
+      { label: 'Capital aportado', value: aportado, fmt: 'money' },
+      { label: 'Intereses generados', value: intereses, fmt: 'money' },
+      { label: 'Parte del total que son intereses', value: saldo > 0 ? (intereses / saldo) * 100 : 0, fmt: 'pct' },
+      { label: 'Tasa efectiva anual (TEA)', value: tea * 100, fmt: 'pct' },
+      { label: 'Los intereses del año superan a los aportes', value: cruce ? `En el año ${cruce}` : 'No dentro del plazo', fmt: 'text' },
+    ],
+    columns: [
+      { key: 'anio', label: 'Año', fmt: 'int' },
+      { key: 'interesAnio', label: 'Interés del año', fmt: 'money' },
+      { key: 'aportado', label: 'Aportado acumulado', fmt: 'money' },
+      { key: 'intereses', label: 'Intereses acumulados', fmt: 'money' },
+      { key: 'saldo', label: 'Saldo', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Año ${x.anio}`),
+      stacked: true,
+      datasets: [
+        { label: 'Capital aportado', data: rows.map((x) => r2(x.aportado)), kind: 'bar', stack: 's' },
+        { label: 'Intereses', data: rows.map((x) => r2(x.intereses)), kind: 'bar', stack: 's' },
+      ],
+    },
+  };
+}
+
+/** Compara contado con descuento contra planes de 3, 6, 12 y 18 cuotas (valor presente). */
+export function cuotasComparador({ precio, descuento, inflacion, recargo3, recargo6, recargo12, recargo18, primerPago }) {
+  const t = inflacion / 100;
+  const contado = precio * (1 - descuento / 100);
+  const vpDe = (total, n, tasa) => {
+    let vp = 0;
+    for (let k = 0; k < n; k++) vp += total / n / Math.pow(1 + tasa, k + primerPago);
+    return vp;
+  };
+  // Inflación mensual desde la que el plan cuesta lo mismo que el contado (bisección).
+  const empate = (total, n) => {
+    if (total <= contado) return 0;
+    let lo = 0;
+    let hi = 1;
+    if (vpDe(total, n, hi) > contado) return NaN;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (vpDe(total, n, mid) > contado) lo = mid; else hi = mid;
+    }
+    return hi * 100;
+  };
+  const planes = [[3, recargo3], [6, recargo6], [12, recargo12], [18, recargo18]].map(([n, rec]) => {
+    const total = precio * (1 + rec / 100);
+    const presente = vpDe(total, n, t);
+    return { plan: `${n} cuotas`, cuota: total / n, total, presente, ahorro: contado - presente, empate: empate(total, n) };
+  });
+  const rows = [{ plan: 'Contado', cuota: contado, total: contado, presente: contado, ahorro: 0, empate: '—' }, ...planes];
+  const mejor = rows.reduce((a, b) => (b.presente < a.presente - 0.5 ? b : a));
+  return {
+    summary: [
+      { label: 'Opción más barata en pesos de hoy', value: mejor.plan === 'Contado' ? 'Pagar de contado' : `Pagar en ${mejor.plan}`, fmt: 'text', highlight: true },
+      { label: 'Costo real de esa opción', value: mejor.presente, fmt: 'money' },
+      { label: 'Ahorro frente al contado', value: mejor.ahorro, fmt: 'money' },
+      { label: 'Precio de contado con descuento', value: contado, fmt: 'money' },
+      { label: 'Valor de cada pago en esa opción', value: mejor.cuota, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'plan', label: 'Plan', fmt: 'text' },
+      { key: 'cuota', label: 'Valor de cuota', fmt: 'money' },
+      { key: 'total', label: 'Total nominal', fmt: 'money' },
+      { key: 'presente', label: 'Valor presente', fmt: 'money' },
+      { key: 'ahorro', label: 'Ahorro vs contado', fmt: 'money' },
+      { key: 'empate', label: 'Inflación mensual de empate', fmt: 'pct' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => x.plan),
+      datasets: [
+        { label: 'Total nominal', data: rows.map((x) => r2(x.total)), kind: 'bar' },
+        { label: 'Valor en pesos de hoy', data: rows.map((x) => r2(x.presente)), kind: 'bar' },
+      ],
+    },
+  };
+}
+
+/** Amortización de tarjeta: 1 = % del saldo (AR), 2 = regla Banxico (MX), 3 = pago fijo. */
+export function pagoMinimoTarjeta({ modo, deuda, tna, iva, pctMin, piso, limite, pagoFijo, cargos }) {
+  const i = tna / 100 / 12;
+  const r = i * (1 + iva / 100);
+  const MAX = 600;
+  let saldo = deuda;
+  let intereses = 0;
+  let impuestos = 0;
+  let otros = 0;
+  let pagado = 0;
+  let meses = 0;
+  let nunca = false;
+  const rows = [];
+  const pagoDe = (s) => {
+    const int = s * i;
+    const imp = int * (iva / 100);
+    const costo = int + imp + cargos;
+    let pago;
+    if (modo === 2) pago = Math.max(0.015 * s + int + imp, 0.0125 * limite) + cargos;
+    else if (modo === 3) pago = pagoFijo;
+    else pago = Math.max((pctMin / 100) * s + costo, piso);
+    return { int, imp, costo, pago: Math.min(pago, s + costo) };
+  };
+  const primero = pagoDe(deuda).pago;
+  while (saldo > 0.005) {
+    const { int, imp, costo, pago } = pagoDe(saldo);
+    if ((pago <= costo + 0.005 && pago < saldo + costo - 0.005) || meses >= MAX) { nunca = true; break; }
+    saldo = Math.max(0, saldo + costo - pago);
+    meses += 1;
+    intereses += int;
+    impuestos += imp;
+    otros += cargos;
+    pagado += pago;
+    rows.push({ mes: meses, pago, interes: int, impuesto: imp + cargos, capital: pago - costo, saldo });
+  }
+  const cuota12 = (r === 0 ? deuda / 12 : (deuda * r) / (1 - Math.pow(1 + r, -12))) + cargos;
+  const plazo = (n) => {
+    const a = Math.floor(n / 12);
+    const m = n % 12;
+    return [a ? `${a} ${a === 1 ? 'año' : 'años'}` : '', m ? `${m} ${m === 1 ? 'mes' : 'meses'}` : ''].filter(Boolean).join(' y ');
+  };
+  return {
+    summary: [
+      { label: 'Tiempo para saldar la deuda', value: nunca ? (meses >= MAX ? 'Más de 50 años' : 'No se salda con ese pago') : plazo(meses), fmt: 'text', highlight: true },
+      { label: 'Primer pago', value: primero, fmt: 'money' },
+      { label: 'Intereses totales', value: nunca ? NaN : intereses, fmt: 'money' },
+      { label: 'IVA y cargos totales', value: nunca ? NaN : impuestos + otros, fmt: 'money' },
+      { label: 'Total pagado', value: nunca ? NaN : pagado, fmt: 'money' },
+      { label: 'Costo financiero sobre la deuda', value: nunca ? NaN : ((pagado - deuda) / deuda) * 100, fmt: 'pct' },
+      { label: 'Costo efectivo anual (interés + IVA)', value: (Math.pow(1 + r, 12) - 1) * 100, fmt: 'pct' },
+      { label: 'Cuota fija para saldar en 12 meses', value: cuota12, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'mes', label: 'Mes', fmt: 'int' },
+      { key: 'pago', label: 'Pago', fmt: 'money' },
+      { key: 'interes', label: 'Interés', fmt: 'money' },
+      { key: 'impuesto', label: 'IVA y cargos', fmt: 'money' },
+      { key: 'capital', label: 'Baja la deuda', fmt: 'money' },
+      { key: 'saldo', label: 'Saldo restante', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Mes ${x.mes}`),
+      datasets: [{ label: 'Saldo de la deuda', data: rows.map((x) => r2(x.saldo)), kind: 'line' }],
+    },
+  };
+}
+
+/** Ahorro en dólares: quieto (0 %) frente a dos rendimientos anuales efectivos (APY). */
+export function ahorroDolares({ inicial, aporte, apyCuenta, apyStaking, anios, inflacionUsd }) {
+  const mensual = (apy) => Math.pow(1 + apy / 100, 1 / 12) - 1;
+  const a = mensual(apyCuenta);
+  const b = mensual(apyStaking);
+  let quieto = inicial;
+  let cuenta = inicial;
+  let staking = inicial;
+  const rows = [];
+  for (let y = 1; y <= anios; y++) {
+    for (let k = 0; k < 12; k++) {
+      quieto += aporte;
+      cuenta = cuenta * (1 + a) + aporte;
+      staking = staking * (1 + b) + aporte;
+    }
+    rows.push({ anio: y, quieto, cuenta, staking });
+  }
+  const factor = Math.pow(1 + inflacionUsd / 100, anios);
+  return {
+    summary: [
+      { label: 'Saldo con la alternativa / staking', value: staking, fmt: 'usd', highlight: true },
+      { label: 'Saldo en cuenta remunerada', value: cuenta, fmt: 'usd' },
+      { label: 'Saldo con el dinero quieto (0 %)', value: quieto, fmt: 'usd' },
+      { label: 'Extra de la cuenta remunerada', value: cuenta - quieto, fmt: 'usd' },
+      { label: 'Extra de la alternativa', value: staking - quieto, fmt: 'usd' },
+      { label: 'Poder de compra del dinero quieto', value: quieto / factor, fmt: 'usd' },
+      { label: 'Poder de compra con la alternativa', value: staking / factor, fmt: 'usd' },
+    ],
+    columns: [
+      { key: 'anio', label: 'Año', fmt: 'int' },
+      { key: 'quieto', label: 'Quieto (0 %)', fmt: 'usd' },
+      { key: 'cuenta', label: 'Cuenta remunerada', fmt: 'usd' },
+      { key: 'staking', label: 'Alternativa', fmt: 'usd' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => `Año ${x.anio}`),
+      fmt: 'usd',
+      datasets: [
+        { label: 'Quieto (0 %)', data: rows.map((x) => r2(x.quieto)), kind: 'line' },
+        { label: 'Cuenta remunerada', data: rows.map((x) => r2(x.cuenta)), kind: 'line' },
+        { label: 'Alternativa', data: rows.map((x) => r2(x.staking)), kind: 'line' },
+      ],
+    },
+  };
+}
+
+/** Punto de equilibrio de un emprendimiento con gastos detallados y comisiones sobre la venta. */
+export function equilibrioNegocio({ alquiler, sueldos, servicios, otros, precio, costoVariable, comision, dias, ganancia }) {
+  const fijos = alquiler + sueldos + servicios + otros;
+  const mc = precio * (1 - comision / 100) - costoVariable;
+  const viable = mc > 0;
+  const unidadesDe = (objetivo) => (viable ? Math.ceil((fijos + objetivo) / mc - 1e-9) : NaN);
+  const be = unidadesDe(0);
+  const obj = unidadesDe(ganancia);
+  const tope = viable ? Math.max(obj * 1.25, be * 2, 10) : 100;
+  const rows = [];
+  for (let k = 0; k <= 10; k++) {
+    const u = Math.round((tope * k) / 10);
+    const ventas = u * precio;
+    const variables = u * costoVariable + ventas * (comision / 100);
+    rows.push({ unidades: u, ventas, variables, fijos, resultado: ventas - variables - fijos });
+  }
+  return {
+    summary: [
+      { label: 'Unidades por mes para no perder', value: viable ? be : 'No hay punto de equilibrio', fmt: viable ? 'int' : 'text', highlight: true },
+      { label: 'Facturación mínima mensual', value: be * precio, fmt: 'money' },
+      { label: 'Unidades por día de venta', value: viable ? be / dias : NaN, fmt: 'num' },
+      { label: 'Costos fijos mensuales', value: fijos, fmt: 'money' },
+      { label: 'Margen de contribución por unidad', value: mc, fmt: 'money2' },
+      { label: 'Margen de contribución sobre el precio', value: (mc / precio) * 100, fmt: 'pct' },
+      { label: 'Unidades para tu ganancia objetivo', value: obj, fmt: 'int' },
+      { label: 'Facturación para tu ganancia objetivo', value: obj * precio, fmt: 'money' },
+    ],
+    columns: [
+      { key: 'unidades', label: 'Unidades', fmt: 'int' },
+      { key: 'ventas', label: 'Ventas', fmt: 'money' },
+      { key: 'variables', label: 'Costos variables y comisiones', fmt: 'money' },
+      { key: 'fijos', label: 'Costos fijos', fmt: 'money' },
+      { key: 'resultado', label: 'Resultado', fmt: 'money' },
+    ],
+    rows,
+    chart: {
+      labels: rows.map((x) => String(x.unidades)),
+      datasets: [
+        { label: 'Ventas', data: rows.map((x) => r2(x.ventas)), kind: 'line' },
+        { label: 'Costos totales', data: rows.map((x) => r2(x.variables + x.fijos)), kind: 'line' },
+        { label: 'Costos fijos', data: rows.map((x) => r2(x.fijos)), kind: 'line' },
+      ],
+    },
+  };
+}
+
 export const engines = {
   'interes-compuesto': interesCompuesto,
   'inflacion-acumulada': inflacionAcumulada,
@@ -2145,4 +2459,10 @@ export const engines = {
   'ritmo-carrera': ritmoCarrera,
   'horas-extra': horasExtra,
   'nota-necesaria': notaNecesaria,
+  'uva-vs-tradicional': uvaVsTradicional,
+  'interes-aportes': interesAportes,
+  'cuotas-comparador': cuotasComparador,
+  'pago-minimo-tarjeta': pagoMinimoTarjeta,
+  'ahorro-dolares': ahorroDolares,
+  'equilibrio-negocio': equilibrioNegocio,
 };

@@ -24,7 +24,7 @@ Portal 100 % estático (Astro SSG + Tailwind v4 + Chart.js), en español, optimi
 | Tests | `tests/test_formulas.py`, `tests/test_data.py` | Ver "Tests" |
 
 ### Entrada del JSON (campos)
-`slug` (único, kebab-case), `engine` (clave en `engines`), `categoria`, `appCategory` (tipo de aplicación del schema: `FinanceApplication` por defecto, `HealthApplication`, `UtilitiesApplication`), `nombre`, `titulo` (≤ 75 car.), `descripcion` (110–165 car.), `resumen`, `inputs[]`, `comoFunciona[]`, `formula {texto, variables[]}`, `ejemplo[]`, `faq[]` (exactamente 3 `{q, a}`), `relacionadas[]` (slugs; el resto se completa automáticamente hasta 4).
+`slug` (único, kebab-case), `engine` (clave en `engines`), `categoria`, `appCategory` (tipo de aplicación del schema: `FinanceApplication` por defecto, `HealthApplication`, `UtilitiesApplication`), `nombre`, `titulo` (≤ 75 car.), `descripcion` (110–165 car.), `resumen`, `inputs[]`, `comoFunciona[]`, `formula {texto, variables[]}`, `ejemplo[]`, `faq[]` (mínimo 3 `{q, a}`; 4 o más en los lotes nuevos), `relacionadas[]` (slugs; el resto se completa automáticamente hasta 4).
 
 > Nota: el campo se llama `appCategory` en el código y en el JSON (la página lo vuelca en `applicationCategory` del JSON-LD `WebApplication`).
 
@@ -49,7 +49,7 @@ Portal 100 % estático (Astro SSG + Tailwind v4 + Chart.js), en español, optimi
 
 ## Tests
 - `tests/test_formulas.py`: cada fórmula con (1) valores verificables a mano y (2) una referencia independiente escrita en Python, cruzada contra el motor real ejecutado con Node mediante `scripts/eval-engines.mjs`. `run_js` usa `subprocess.run(..., encoding="utf-8")` — **imprescindible en Windows** (si no, los textos con tildes llegan corruptos). Incluir bordes: ceros, topes, límites de tramos, cambios de categoría.
-- `tests/test_data.py`: slugs únicos, título ≤ 75, descripción 110–165, 3 FAQ, motor registrado, inputs válidos.
+- `tests/test_data.py`: slugs únicos, título ≤ 75, descripción 110–165, 3 FAQ o más, motor registrado, inputs válidos.
 - `test_defaults_del_json_calculan` recorre todos los defaults del JSON: cada calculadora nueva queda cubierta automáticamente.
 - Ejecutar con `npm test` (unittest discover).
 
