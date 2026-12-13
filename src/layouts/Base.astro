@@ -1,7 +1,9 @@
 ---
 import '../styles/global.css';
+import { ADSENSE_CLIENT } from '../lib/adsense.js';
 const { title, description, jsonLd = [], noindex = false } = Astro.props;
-const adsClient = import.meta.env.PUBLIC_ADSENSE_CLIENT;
+// Sin anuncios en /admin: no contar impresiones propias.
+const cargarAds = !Astro.url.pathname.startsWith('/admin');
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
 ---
 <!doctype html>
@@ -29,7 +31,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
-    {adsClient && <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${adsClient}`} crossorigin="anonymous"></script>}
+    {cargarAds && <script async src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`} crossorigin="anonymous"></script>}
     {jsonLd.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
   </head>
   <body class="min-h-screen bg-bg text-ink antialiased">
