@@ -2010,7 +2010,7 @@
   {
     "slug": "conversor-tna-a-tea",
     "engine": "tna-a-tea",
-    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "categoria": "Finanzas e Inversiones",
     "appCategory": "FinanceApplication",
     "nombre": "Conversor de Tasas TNA a TEA",
     "titulo": "Conversor de TNA a TEA | Tasa Nominal a Efectiva Anual y Mensual",
@@ -2103,7 +2103,7 @@
   {
     "slug": "calculadora-ahorro-programado-meta",
     "engine": "ahorro-meta",
-    "categoria": "Salud, Deporte y Utilidad Diaria",
+    "categoria": "Finanzas e Inversiones",
     "appCategory": "FinanceApplication",
     "nombre": "Calculadora de Ahorro Programado para una Meta",
     "titulo": "Calculadora de Ahorro Programado | Cuánto Ahorrar al Mes para tu Meta",

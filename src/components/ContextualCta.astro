@@ -1,8 +1,8 @@
 ---
 import config from '../../data/monetizacion.json';
-const { categoria } = Astro.props;
+const { categoria, slug } = Astro.props;
 const item = config.enabled ? config.porCategoria?.[categoria] : null;
-const activo = item && item.enabled && item.url && item.titulo;
+const activo = item && item.enabled && item.url && item.titulo && (!item.soloSlugs || item.soloSlugs.includes(slug));
 ---
 {activo && (
   <aside class="my-8 rounded-xl border border-line border-l-4 border-l-accent bg-card p-5" aria-label="Recomendación">
