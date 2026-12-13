@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Calculadora from '../../components/Calculadora.astro';
 import AdSlot from '../../components/AdSlot.astro';
 import ContextualCta from '../../components/ContextualCta.astro';
-import { calculadoras, relacionadas } from '../../lib/calculadoras.js';
+import { calculadoras, relacionadas, slugCategoria } from '../../lib/calculadoras.js';
 
 export function getStaticPaths() {
   return calculadoras.map((calc) => ({ params: { slug: calc.slug }, props: { calc } }));
@@ -11,9 +11,9 @@ export function getStaticPaths() {
 
 const { calc } = Astro.props;
 const url = new URL(`/calculadora/${calc.slug}/`, Astro.site).href;
-const rel = relacionadas(calc, 4);
+const rel = relacionadas(calc);
 
-const slugCat = calc.categoria.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const slugCat = slugCategoria(calc.categoria);
 
 const jsonLd = [
   {

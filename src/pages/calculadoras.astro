@@ -1,0 +1,52 @@
+---
+import Base from '../layouts/Base.astro';
+import { calculadoras, slugCategoria } from '../lib/calculadoras.js';
+
+const categorias = [...new Set(calculadoras.map((c) => c.categoria))];
+const url = new URL('/calculadoras/', Astro.site).href;
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Inicio', item: new URL('/', Astro.site).href },
+      { '@type': 'ListItem', position: 2, name: 'Todas las calculadoras', item: url },
+    ],
+  },
+];
+---
+<Base
+  title="Todas las Calculadoras Online: Directorio Completo por Categoría"
+  description="Directorio completo de calculadoras online gratis, ordenadas por categoría: finanzas, laboral, impuestos, salud, hogar y utilidades diarias."
+  jsonLd={jsonLd}
+>
+  <main class="mx-auto max-w-5xl px-4 py-8">
+    <nav aria-label="Migas de pan" class="mb-3 text-sm text-mute">
+      <ol class="flex flex-wrap items-center gap-1">
+        <li><a href="/" class="hover:underline">Inicio</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page" class="text-ink">Todas las calculadoras</li>
+      </ol>
+    </nav>
+    <h1 class="text-3xl font-extrabold tracking-tight text-ink sm:text-4xl">Todas las calculadoras</h1>
+    <p class="mt-2 max-w-2xl text-mute">Las {calculadoras.length} herramientas del portal, organizadas por categoría.</p>
+
+    <nav aria-label="Categorías" class="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+      {categorias.map((cat) => <a href={`#${slugCategoria(cat)}`} class="text-accent hover:underline">{cat}</a>)}
+    </nav>
+
+    {categorias.map((cat) => (
+      <section id={slugCategoria(cat)} class="mt-10">
+        <h2 class="mb-4 flex items-center gap-2 text-2xl font-bold text-ink"><span class="h-6 w-1 rounded bg-accent"></span>{cat}</h2>
+        <ul class="divide-y divide-line rounded-2xl border border-line bg-card">
+          {calculadoras.filter((c) => c.categoria === cat).map((c) => (
+            <li class="px-5 py-3">
+              <a href={`/calculadora/${c.slug}/`} class="font-semibold text-accent hover:underline">{c.nombre}</a>
+              <p class="mt-0.5 text-sm text-mute">{c.resumen}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </main>
+</Base>

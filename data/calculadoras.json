@@ -79,10 +79,12 @@
       }
     ],
     "relacionadas": [
+      "interes-compuesto-aportes",
+      "rendimiento-ahorro-dolares",
+      "pago-minimo-tarjeta-credito",
       "inflacion-acumulada",
       "plazo-fijo-vs-dolar",
-      "prestamo-sistema-frances",
-      "interes-compuesto-aportes"
+      "prestamo-sistema-frances"
     ]
   },
   {
@@ -155,6 +157,9 @@
       }
     ],
     "relacionadas": [
+      "rendimiento-ahorro-dolares",
+      "punto-de-equilibrio-negocio",
+      "interes-compuesto-aportes",
       "interes-compuesto",
       "plazo-fijo-vs-dolar",
       "prestamo-sistema-frances",
@@ -250,10 +255,12 @@
       }
     ],
     "relacionadas": [
+      "rendimiento-ahorro-dolares",
+      "interes-compuesto-aportes",
+      "punto-de-equilibrio-negocio",
       "interes-compuesto",
       "inflacion-acumulada",
-      "prestamo-sistema-frances",
-      "rendimiento-ahorro-dolares"
+      "prestamo-sistema-frances"
     ]
   },
   {
@@ -326,10 +333,12 @@
       }
     ],
     "relacionadas": [
+      "pago-minimo-tarjeta-credito",
+      "punto-de-equilibrio-negocio",
+      "rendimiento-ahorro-dolares",
       "interes-compuesto",
       "inflacion-acumulada",
-      "plazo-fijo-vs-dolar",
-      "pago-minimo-tarjeta-credito"
+      "plazo-fijo-vs-dolar"
     ]
   },
   {
@@ -412,10 +421,12 @@
       }
     ],
     "relacionadas": [
+      "punto-de-equilibrio-negocio",
+      "interes-compuesto-aportes",
+      "pago-minimo-tarjeta-credito",
       "interes-compuesto",
       "inflacion-acumulada",
-      "plazo-fijo-vs-dolar",
-      "punto-de-equilibrio-negocio"
+      "plazo-fijo-vs-dolar"
     ]
   },
   {
@@ -442,7 +453,7 @@
         "label": "Semestre que querés calcular",
         "min": 181,
         "max": 184,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 184,
         "fmt": "int",
         "options": [
@@ -508,6 +519,9 @@
       }
     ],
     "relacionadas": [
+      "calculadora-vacaciones-proporcionales-argentina",
+      "cuotas-sin-interes-vs-contado",
+      "plazo-fijo-uva-vs-tradicional",
       "calculadora-liquidacion-final-despido-argentina",
       "calculadora-impuesto-ganancias-cuarta-categoria",
       "calculadora-aguinaldo-mexico",
@@ -578,7 +592,7 @@
         "label": "¿Se otorgó el preaviso?",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -645,6 +659,9 @@
       }
     ],
     "relacionadas": [
+      "calculadora-indemnizacion-despido-art-245-tope-argentina",
+      "calculadora-vacaciones-proporcionales-argentina",
+      "cuotas-sin-interes-vs-contado",
       "calculadora-aguinaldo-sac-argentina",
       "calculadora-impuesto-ganancias-cuarta-categoria",
       "calculadora-finiquito-mexico",
@@ -685,7 +702,7 @@
         "label": "¿Cónyuge o conviviente a cargo?",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 0,
         "fmt": "int",
         "options": [
@@ -742,6 +759,9 @@
       }
     ],
     "relacionadas": [
+      "calculadora-dolar-tarjeta-percepciones-argentina",
+      "plazo-fijo-uva-vs-tradicional",
+      "cuotas-sin-interes-vs-contado",
       "calculadora-aguinaldo-sac-argentina",
       "calculadora-liquidacion-final-despido-argentina",
       "calculadora-salario-neto-espana-irpf",
@@ -837,10 +857,12 @@
       }
     ],
     "relacionadas": [
+      "plazo-fijo-uva-vs-tradicional",
+      "cuotas-sin-interes-vs-contado",
+      "calculadora-dolar-tarjeta-percepciones-argentina",
       "plazo-fijo-vs-dolar",
       "conversor-tna-a-tea",
-      "inflacion-acumulada",
-      "plazo-fijo-uva-vs-tradicional"
+      "inflacion-acumulada"
     ]
   },
   {
@@ -895,7 +917,7 @@
         "label": "Frecuencia de ajuste",
         "min": 3,
         "max": 12,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 6,
         "fmt": "int",
         "options": [
@@ -959,6 +981,9 @@
       }
     ],
     "relacionadas": [
+      "cuotas-sin-interes-vs-contado",
+      "plazo-fijo-uva-vs-tradicional",
+      "calculadora-dolar-tarjeta-percepciones-argentina",
       "inflacion-acumulada",
       "calculadora-liquidacion-final-despido-argentina",
       "simulador-plazo-fijo-uva",
@@ -1212,7 +1237,7 @@
         "label": "Número de pagas",
         "min": 12,
         "max": 14,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 14,
         "fmt": "int",
         "options": [
@@ -1481,7 +1506,7 @@
         "label": "Sexo",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -1530,7 +1555,7 @@
         "label": "Nivel de actividad",
         "min": 1.2,
         "max": 1.9,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1.55,
         "fmt": "num",
         "options": [
@@ -1561,7 +1586,7 @@
         "label": "Objetivo",
         "min": -20,
         "max": 10,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 0,
         "fmt": "int",
         "options": [
@@ -1832,7 +1857,7 @@
         "label": "Tipo de regla de tres",
         "min": 1,
         "max": 5,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -1957,7 +1982,7 @@
         "label": "El precio que ingresás…",
         "min": 1,
         "max": 2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 2,
         "fmt": "int",
         "options": [
@@ -2061,7 +2086,7 @@
         "label": "Capitalización",
         "min": 1,
         "max": 365,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 12,
         "fmt": "int",
         "options": [
@@ -2316,7 +2341,7 @@
         "label": "Unidad",
         "min": 1,
         "max": 1048576,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1024,
         "fmt": "int",
         "options": [
@@ -2407,7 +2432,7 @@
         "label": "La medida que conoces es…",
         "min": 1,
         "max": 3,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -2525,7 +2550,7 @@
         "label": "Capitalización del interés compuesto",
         "min": 1,
         "max": 365,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 12,
         "fmt": "int",
         "options": [
@@ -2642,7 +2667,7 @@
         "label": "Qué querés reducir",
         "min": 1,
         "max": 2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -2870,7 +2895,7 @@
         "label": "Reinvertir los dividendos",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -3042,7 +3067,7 @@
         "label": "Tipo de actividad",
         "min": 1,
         "max": 2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -3061,7 +3086,7 @@
         "label": "Tu categoría actual",
         "min": 1,
         "max": 11,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -3238,7 +3263,7 @@
         "label": "Cuándo pagás la primera cuota",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -3345,7 +3370,7 @@
         "label": "Situación",
         "min": 1,
         "max": 2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -3461,7 +3486,7 @@
         "label": "Aplicar tope de convenio",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -3669,7 +3694,7 @@
         "label": "Aplicar subsidio al empleo",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -3737,7 +3762,7 @@
         "label": "Edad de retiro",
         "min": 60,
         "max": 65,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 65,
         "fmt": "int",
         "options": [
@@ -3800,7 +3825,7 @@
         "label": "Cónyuge o concubina a cargo",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 0,
         "fmt": "int",
         "options": [
@@ -3887,7 +3912,7 @@
         "label": "Número de pagas del contrato",
         "min": 12,
         "max": 15,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 14,
         "fmt": "int",
         "options": [
@@ -4339,7 +4364,7 @@
         "label": "Pintar el techo",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -4387,7 +4412,7 @@
         "label": "Tamaño de la lata",
         "min": 1,
         "max": 20,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 4,
         "fmt": "int",
         "options": [
@@ -4502,7 +4527,7 @@
         "label": "Clima de la zona",
         "min": 40,
         "max": 60,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 50,
         "fmt": "int",
         "options": [
@@ -4525,7 +4550,7 @@
         "label": "Exposición al sol",
         "min": 1,
         "max": 1.2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1.1,
         "fmt": "int",
         "options": [
@@ -4627,7 +4652,7 @@
         "label": "Tipo de viaje",
         "min": 1,
         "max": 2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 2,
         "fmt": "int",
         "options": [
@@ -4890,7 +4915,7 @@
         "label": "Fórmula de la FC máxima",
         "min": 1,
         "max": 2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -4988,7 +5013,7 @@
         "label": "Clima",
         "min": 1,
         "max": 1.2,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -5405,7 +5430,7 @@
         "label": "Plazo de la comparación",
         "min": 90,
         "max": 180,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 180,
         "fmt": "int",
         "options": [
@@ -5542,7 +5567,7 @@
         "label": "Frecuencia de capitalización",
         "min": 1,
         "max": 365,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 12,
         "fmt": "int",
         "options": [
@@ -5573,7 +5598,7 @@
         "label": "Cuándo hacés el aporte",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 0,
         "fmt": "int",
         "options": [
@@ -5709,7 +5734,7 @@
         "label": "Cuándo pagás la primera cuota",
         "min": 0,
         "max": 1,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [
@@ -5782,7 +5807,7 @@
         "label": "Cómo vas a pagar",
         "min": 1,
         "max": 3,
-        "step": 0.000001,
+        "step": 1e-06,
         "default": 1,
         "fmt": "int",
         "options": [

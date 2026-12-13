@@ -1,6 +1,7 @@
 """Valida la estructura SEO/UX de data/calculadoras.json (CLAUDE.md)."""
 import json
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -40,6 +41,34 @@ class TestDatos(unittest.TestCase):
                 self.assertLessEqual(i["min"], i["default"], (c["slug"], i["id"]))
                 self.assertLessEqual(i["default"], i["max"], (c["slug"], i["id"]))
                 self.assertGreater(i["step"], 0)
+
+
+class TestEnlazado(unittest.TestCase):
+    """Enlazado interno: se ejecuta la función real de src/lib/calculadoras.js con Node."""
+
+    @classmethod
+    def setUpClass(cls):
+        js = ("import { calculadoras, relacionadas } from './src/lib/calculadoras.js';"
+              "console.log(JSON.stringify(Object.fromEntries(calculadoras.map((c) => [c.slug, relacionadas(c).map((r) => r.slug)]))))")
+        out = subprocess.run(["node", "--input-type=module", "-e", js], capture_output=True, text=True,
+                             encoding="utf-8", check=True, cwd=Path(__file__).resolve().parent.parent).stdout
+        cls.enlaces = json.loads(out)
+
+    def test_relacionadas_de_la_misma_categoria(self):
+        cat = {c["slug"]: c["categoria"] for c in DATA}
+        for slug, rel in self.enlaces.items():
+            self.assertEqual(len(rel), len(set(rel)), slug)
+            self.assertNotIn(slug, rel)
+            self.assertGreaterEqual(sum(cat[r] == cat[slug] for r in rel), 4, slug)
+
+    def test_ninguna_calculadora_huerfana(self):
+        enlazadas = {r for rel in self.enlaces.values() for r in rel}
+        self.assertEqual(enlazadas, {c["slug"] for c in DATA})
+
+    def test_principales_enlazan_a_recientes(self):
+        recientes = {c["slug"] for c in DATA[-6:]}
+        for c in DATA[:10]:
+            self.assertTrue(recientes & set(self.enlaces[c["slug"]]), c["slug"])
 
 
 if __name__ == "__main__":

@@ -50,7 +50,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site).href;
     </header>
     <slot />
     <footer class="mt-16 border-t border-line bg-card py-6 text-center text-sm text-mute">
-      <nav aria-label="Enlaces legales" class="mb-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+      <nav aria-label="Enlaces del sitio" class="mb-2 flex flex-wrap justify-center gap-x-5 gap-y-1">
+        <a href="/calculadoras/" class="hover:text-accent hover:underline">Todas las calculadoras</a>
         <a href="/acerca/" class="hover:text-accent hover:underline">Acerca del portal</a>
         <a href="/privacidad/" class="hover:text-accent hover:underline">Política de privacidad</a>
         <a href="/terminos/" class="hover:text-accent hover:underline">Términos de uso</a>
