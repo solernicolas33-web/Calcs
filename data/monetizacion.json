@@ -1,11 +1,44 @@
 {
-  "enabled": false,
-  "_nota": "Cambia enabled a true y completa url/titulo/texto/boton de cada categoria. Los enlaces se marcan rel=sponsored. Una categoria con url vacia no muestra nada.",
+  "enabled": true,
+  "_nota": "enabled (raíz) es el interruptor general; cada categoria necesita ademas enabled: true, url y titulo. Los enlaces se marcan rel=sponsored.",
   "porCategoria": {
-    "Finanzas e Inversiones": { "titulo": "", "texto": "", "boton": "Ver recomendación", "url": "" },
-    "Finanzas y Laboral Argentina": { "titulo": "", "texto": "", "boton": "Ver recomendación", "url": "" },
-    "Laboral y Finanzas México y España": { "titulo": "", "texto": "", "boton": "Ver recomendación", "url": "" },
-    "Salud, Deporte y Utilidad Diaria": { "titulo": "", "texto": "", "boton": "Ver recomendación", "url": "" },
-    "Hogar, Construcción y Movilidad": { "titulo": "", "texto": "", "boton": "Ver recomendación", "url": "" }
+    "Finanzas e Inversiones": {
+      "enabled": true,
+      "titulo": "¿Buscás proteger tus ahorros de la inflación o dolarizarte?",
+      "texto": "Podés comprar dólares digitales (USDT/USDC) y generar rendimientos diarios sin comisiones de mantenimiento en Binance.",
+      "boton": "Crear cuenta gratis en Binance",
+      "url": "https://www.binance.com/referral/earn-together/refer2earn-usdc/claim?hl=es-LA&ref=GRO_28502_P9JN0&utm_source=referral_entrance",
+      "aviso": "Enlace de afiliado: podemos recibir una comisión sin costo extra para vos. Los criptoactivos tienen riesgo y el rendimiento es variable, no garantizado. No es asesoramiento financiero."
+    },
+    "Finanzas y Laboral Argentina": {
+      "enabled": true,
+      "titulo": "¿Buscás proteger tus ahorros de la inflación o dolarizarte?",
+      "texto": "Podés comprar dólares digitales (USDT/USDC) y generar rendimientos diarios sin comisiones de mantenimiento en Binance.",
+      "boton": "Crear cuenta gratis en Binance",
+      "url": "https://www.binance.com/referral/earn-together/refer2earn-usdc/claim?hl=es-LA&ref=GRO_28502_P9JN0&utm_source=referral_entrance",
+      "aviso": "Enlace de afiliado: podemos recibir una comisión sin costo extra para vos. Los criptoactivos tienen riesgo y el rendimiento es variable, no garantizado. No es asesoramiento financiero."
+    },
+    "Laboral y Finanzas México y España": {
+      "enabled": true,
+      "titulo": "¿Buscás proteger tus ahorros de la inflación o dolarizarte?",
+      "texto": "Podés comprar dólares digitales (USDT/USDC) y generar rendimientos diarios sin comisiones de mantenimiento en Binance.",
+      "boton": "Crear cuenta gratis en Binance",
+      "url": "https://www.binance.com/referral/earn-together/refer2earn-usdc/claim?hl=es-LA&ref=GRO_28502_P9JN0&utm_source=referral_entrance",
+      "aviso": "Enlace de afiliado: podemos recibir una comisión sin costo extra para vos. Los criptoactivos tienen riesgo y el rendimiento es variable, no garantizado. No es asesoramiento financiero."
+    },
+    "Salud, Deporte y Utilidad Diaria": {
+      "enabled": false,
+      "titulo": "",
+      "texto": "",
+      "boton": "Ver recomendación",
+      "url": ""
+    },
+    "Hogar, Construcción y Movilidad": {
+      "enabled": false,
+      "titulo": "",
+      "texto": "",
+      "boton": "Ver recomendación",
+      "url": ""
+    }
   }
 }
